@@ -1,0 +1,14 @@
+// App identity and signing.
+// On the build service, Config/CI.xcconfig is written at build time and overrides these.
+
+APP_BUNDLE_ID = com.gavany.budgettracker
+APP_TEAM_ID = 6U8YL8LQ8B
+APP_VERSION = 1.0
+APP_BUILD_NUMBER = 1
+
+// Local defaults (used only if you ever build on a Mac with Xcode).
+APP_SIGN_STYLE = Automatic
+APP_SIGN_IDENTITY = Apple Development
+APP_PROFILE =
+
+#include? "CI.xcconfig"

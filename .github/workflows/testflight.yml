@@ -1,78 +1,143 @@
+# Builds, signs and uploads the app to TestFlight on a GitHub-hosted Mac.
+# Run it from GitHub: Actions tab > TestFlight > Run workflow.
+# Needs the six secrets listed in README.md.
 name: TestFlight
-
-# Run this by hand from the Actions tab. It builds the app on a cloud Mac, signs it with
-# Apple's cloud signing and uploads the build to TestFlight.
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  upload:
+  testflight:
     runs-on: macos-26
     timeout-minutes: 45
-    env:
-      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    # Secrets are passed only to the steps that use them (step-level env), so
+    # third-party actions and build tools never see the certificate or API key.
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check the four secrets are set
+      - name: Check secrets
         env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DIST_CERT_P12_BASE64: ${{ secrets.DIST_CERT_P12_BASE64 }}
+          DIST_CERT_P12_PASSWORD: ${{ secrets.DIST_CERT_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.PROFILE_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: |
           missing=0
-          for name in ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID ASC_KEY_P8; do
-            if [ -z "${!name}" ]; then echo "::error::Repository secret $name is not set."; missing=1; fi
+          for v in DIST_CERT_P12_BASE64 DIST_CERT_P12_PASSWORD PROFILE_BASE64 ASC_KEY_ID ASC_ISSUER_ID ASC_PRIVATE_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::Missing repository secret $v (see README)"; missing=1; fi
           done
           exit $missing
 
-      - name: Write the API key to a temporary file
+      # Pinned to the commit behind v1.7.0, so a moved tag can't change what runs here.
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90
+        with:
+          xcode-version: latest-stable
+
+      - run: brew install xcodegen
+
+      - name: Install certificate and provisioning profile
         env:
-          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DIST_CERT_P12_BASE64: ${{ secrets.DIST_CERT_P12_BASE64 }}
+          DIST_CERT_P12_PASSWORD: ${{ secrets.DIST_CERT_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.PROFILE_BASE64 }}
         run: |
-          mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
-          chmod 600 "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/build.keychain-db"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$DIST_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/dist.p12"
+          echo "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/app.mobileprovision"
 
-      - name: Generate the Xcode project
-        run: |
-          which xcodegen || brew install xcodegen
-          xcodegen generate
-          xcodebuild -version
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/dist.p12" -P "$DIST_CERT_P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
 
-      - name: Build the archive
+          security cms -D -i "$RUNNER_TEMP/app.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print :UUID' "$RUNNER_TEMP/profile.plist")
+          TEAM=$(/usr/libexec/PlistBuddy -c 'Print :TeamIdentifier:0' "$RUNNER_TEMP/profile.plist")
+          APPID=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist")
+          BUNDLE_ID="${APPID#*.}"
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$d"; cp "$RUNNER_TEMP/app.mobileprovision" "$d/$UUID.mobileprovision"
+          done
+
+          # Team and bundle ID come from the profile, so they always match it.
+          cat > Config/CI.xcconfig <<XC
+          APP_TEAM_ID = $TEAM
+          APP_BUNDLE_ID = $BUNDLE_ID
+          APP_BUILD_NUMBER = ${{ github.run_number }}.${{ github.run_attempt }}
+          APP_SIGN_STYLE = Manual
+          APP_SIGN_IDENTITY = Apple Distribution
+          APP_PROFILE = $UUID
+          XC
+          sed -i '' 's/^ *//' Config/CI.xcconfig
+
+          /usr/libexec/PlistBuddy -c "Clear dict" \
+            -c "Add :method string app-store-connect" \
+            -c "Add :signingStyle string manual" \
+            -c "Add :teamID string $TEAM" \
+            -c "Add :uploadSymbols bool true" \
+            -c "Add :provisioningProfiles dict" \
+            -c "Add :provisioningProfiles:$BUNDLE_ID string $UUID" \
+            "$RUNNER_TEMP/ExportOptions.plist"
+          echo "Signing $BUNDLE_ID for team $TEAM, build ${{ github.run_number }}.${{ github.run_attempt }}"
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Archive
         run: |
           set -o pipefail
-          xcodebuild archive \
-            -project BudgetTracker.xcodeproj \
-            -scheme BudgetTracker \
-            -configuration Release \
-            -destination "generic/platform=iOS" \
-            -archivePath "$RUNNER_TEMP/BudgetTracker.xcarchive" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
-            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee archive.log | grep -E "error:|ARCHIVE" || true
-          grep -q "\*\* ARCHIVE SUCCEEDED \*\*" archive.log
+          xcodebuild archive -project BudgetTracker.xcodeproj -scheme BudgetTracker -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/BudgetTracker.xcarchive" \
+            | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|ARCHIVE" || true
+          grep -q "ARCHIVE SUCCEEDED" "$RUNNER_TEMP/archive.log"
 
-      - name: Sign and upload to TestFlight
+      - name: Export IPA
         run: |
-          /usr/libexec/PlistBuddy -c "Add :teamID string $APPLE_TEAM_ID" ExportOptions.plist
-          set -o pipefail
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/BudgetTracker.xcarchive" \
-            -exportOptionsPlist ExportOptions.plist \
-            -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            2>&1 | tee export.log
-          grep -q "\*\* EXPORT SUCCEEDED \*\*" export.log
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/BudgetTracker.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export"
 
-      - name: Remove the key file
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          set -o pipefail
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$ASC_PRIVATE_KEY" > ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8
+          # altool in Xcode 26 can exit 0 after a failed upload, so its output is checked too.
+          status=0
+          xcrun altool --upload-app -t ios -f "$RUNNER_TEMP"/export/*.ipa \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID" 2>&1 | tee "$RUNNER_TEMP/upload.log" || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::error::altool exited with code $status. The upload failed; see the log above."
+            exit 1
+          elif grep -qE "UPLOAD SUCCEEDED|No errors uploading" "$RUNNER_TEMP/upload.log"; then
+            echo "Upload accepted by App Store Connect."
+          elif grep -qE "ERROR:|UPLOAD FAILED|Failed to upload" "$RUNNER_TEMP/upload.log"; then
+            echo "::error::altool reported an error and no success line. The upload failed; see the log above."
+            exit 1
+          else
+            echo "::warning::altool printed neither a success line nor an error. Check App Store Connect > TestFlight to confirm the build arrived."
+          fi
+
+      - uses: actions/upload-artifact@v4
         if: always()
-        run: rm -rf "$RUNNER_TEMP/keys"
+        with:
+          name: build-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/export/*.ipa
+            ${{ runner.temp }}/archive.log
+          if-no-files-found: ignore
+
+      - name: Clean up keychain and keys
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/build.keychain-db" || true
+          rm -rf ~/.appstoreconnect "$RUNNER_TEMP/dist.p12" "$RUNNER_TEMP/upload.log"

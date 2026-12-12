@@ -16,20 +16,25 @@ There is no Xcode project in the repository. `project.yml` describes it and
 - **CI** (`.github/workflows/ci.yml`) runs on every push: it builds the app, runs the tests and takes
   screenshots in a simulator using made-up sample data.
 - **TestFlight** (`.github/workflows/testflight.yml`) is started by hand from the Actions tab. It archives
-  the app, signs it with Apple cloud signing and uploads the build.
+  the app, signs it and uploads the build.
 
-### Secrets the TestFlight workflow needs
+### Signing and secrets
 
-Add these under Settings → Secrets and variables → Actions:
+The TestFlight workflow signs with the account's Apple Distribution certificate and an App Store
+provisioning profile for `com.gavany.budgettracker`, then uploads with an App Store Connect API key.
+It reads six repository secrets:
 
 | Secret | What it is |
 | --- | --- |
-| `ASC_KEY_ID` | Key ID of an App Store Connect API key (Admin role) |
+| `DIST_CERT_P12_BASE64` | The distribution certificate and its private key as a `.p12`, base64 |
+| `DIST_CERT_P12_PASSWORD` | The password of that `.p12` |
+| `PROFILE_BASE64` | The App Store provisioning profile, base64 |
+| `ASC_KEY_ID` | Key ID of the App Store Connect API key |
 | `ASC_ISSUER_ID` | Issuer ID shown above the key list |
-| `ASC_KEY_P8` | The whole text of the downloaded `AuthKey_XXXX.p8` file |
-| `APPLE_TEAM_ID` | The 10-character team ID from the developer account's Membership page |
+| `ASC_PRIVATE_KEY` | The whole text of the `AuthKey_XXXX.p8` file |
 
-The app record for bundle ID `com.gavany.budgettracker` has to exist in App Store Connect before the first upload.
+`scripts/setup-secrets.sh` sets all six in one go from Git Bash. It asks only for the certificate
+password and the Issuer ID.
 
 ## Tests
 

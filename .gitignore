@@ -1,10 +1,25 @@
-*.xcodeproj
+# Generated on the build service
+*.xcodeproj/
+*.xcworkspace/
+App/Info.plist
+Config/CI.xcconfig
 build/
 DerivedData/
-.DS_Store
-*.xcarchive
-*.ipa
-AuthKey_*.p8
+.build/
+.swiftpm/
+Package.resolved
+
+# Signing material: never commit
+signing/
+*.p12
 *.p8
-*.mobileprovision
 *.cer
+*.mobileprovision
+*.key
+*.csr
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
