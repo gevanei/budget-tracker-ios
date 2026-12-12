@@ -44,7 +44,7 @@ struct ToolsView: View {
 
     private func toolCard(_ tool: Tool) -> some View {
         HStack(spacing: 14) {
-            IconBadge(symbol: tool.symbol, group: tool.group, size: 46, filled: true)
+            IconBadge(symbol: tool.symbol, group: tool.group, size: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(tool.title).font(Theme.display(19)).foregroundStyle(Theme.ink)
                 Text(tool.summary).font(.footnote).foregroundStyle(Theme.sub).lineLimit(2)

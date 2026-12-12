@@ -65,5 +65,6 @@ struct RootView: View {
             content()
         }
         .background(Theme.bg.ignoresSafeArea())
+        .tabBarShelf()
     }
 }

@@ -46,6 +46,9 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
 - **Design.** Cream canvas, white cards, espresso ink, terracotta accent, serif for headings and big
   numbers. One dark hero block per screen holds the one big number. Keep it calm: the owner called a busier
   dashboard overwhelming. Every row starts with a round `IconBadge`. Overspend is terracotta text, not red.
+- The tab bar floats over the content. Every scrolling screen ends with `.tabBarShelf()` (already inside
+  `Screen` and the three month tabs) so rows fade out above the bar instead of showing through it.
+- One accent: terracotta for buttons and selected chips. Group colours are for badges and chart marks only.
 - Only SwiftUI, Swift Charts and SF Symbols. No third-party packages, custom fonts or image assets.
 - `Tests/Fixtures` holds made-up budgets only. **No real financial data belongs in this repository.**
 - Debug-only launch environment used by the CI screenshots: `BT_DEMO` (sample file), `BT_TAB`,

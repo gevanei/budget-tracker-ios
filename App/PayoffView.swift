@@ -87,8 +87,8 @@ struct PayoffView: View {
                     Button { store.config.payoffExtra = v } label: {
                         Text(v == 0 ? "None" : "+\(Fmt.money(v))").font(.footnote.weight(.semibold))
                             .padding(.horizontal, 12).padding(.vertical, 7)
-                            .background(extra.wrappedValue == v ? Theme.deep(.debt) : Theme.bg)
-                            .foregroundStyle(extra.wrappedValue == v ? Theme.onStatus : Theme.ink)
+                            .background(extra.wrappedValue == v ? Theme.accent : Theme.bg)
+                            .foregroundStyle(extra.wrappedValue == v ? Color.white : Theme.ink)
                             .clipShape(Capsule())
                     }
                     .buttonStyle(.plain)

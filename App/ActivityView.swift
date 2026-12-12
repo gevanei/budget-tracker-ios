@@ -130,7 +130,7 @@ struct ActivityView: View {
         let hasNote = !e.note.isEmpty
         let second = known == nil ? "\(e.category) · not on Setup, so not counted" : (hasNote ? e.category : e.account)
         return IconRow(symbol: Icons.symbol(for: e.category, group: group), group: group,
-                       title: hasNote ? e.note : e.category, subtitle: second,
+                       title: hasNote ? BankImport.tidy(e.note) : e.category, subtitle: second,
                        subtitleColor: known == nil ? Theme.accent : Theme.sub) {
             RowAmount(value: e.amount, cents: true, prefix: group == .income ? "+" : "",
                       color: group == .income ? Theme.deep(.income) : Theme.ink)

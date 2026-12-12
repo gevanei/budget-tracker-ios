@@ -214,6 +214,15 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(BankImport.key("Corner Coffee Co"), "CORNER COFFEE")
     }
 
+    func testImportTidiesCapitalsForShowing() {
+        XCTAssertEqual(BankImport.tidy("CITY GROCERY #114"), "City Grocery #114")
+        XCTAssertEqual(BankImport.tidy("DFAS PAYROLL DEPOSIT"), "DFAS Payroll Deposit")
+        XCTAssertEqual(BankImport.tidy("DFAS-CLEVELAND"), "DFAS-Cleveland")
+        XCTAssertEqual(BankImport.tidy("SHELL OIL 5521"), "Shell Oil 5521")
+        XCTAssertEqual(BankImport.tidy("Transfer To Savings"), "Transfer To Savings")
+        XCTAssertEqual(BankImport.tidy("12345"), "12345")
+    }
+
     func testImportCategoriesAndAmounts() {
         let csv = "Date,Description,Amount\n12/02/2026,ACME STREAMING 8842,-19.99\n12/09/2026,ACME STREAMING 9911,-19.99\n" +
             "12/10/2026,CITY GROCERY #114,-62.18\n12/11/2026,TRANSFER TO SHARES,-100.00\n12/12/2026,MYSTERY SHOP,-5.00\n"

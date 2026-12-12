@@ -85,8 +85,8 @@ struct ImportView: View {
 
     private func step(_ n: Int, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("\(n)").font(.footnote.weight(.bold)).foregroundStyle(Theme.onStatus)
-                .frame(width: 24, height: 24).background(Theme.deep(.savings)).clipShape(Circle())
+            Text("\(n)").font(.footnote.weight(.bold)).foregroundStyle(Theme.accent)
+                .frame(width: 24, height: 24).background(Theme.accent.opacity(0.16)).clipShape(Circle())
             Text(text).font(.subheadline).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.vertical, 2)
@@ -246,6 +246,13 @@ struct ImportView: View {
         }
     }
 
+    /// "Dec 1", with the year only when it is not this year.
+    private func dateText(_ day: Int) -> String {
+        let t = Day.ymd(day)
+        let short = "\(Fmt.months[t.m - 1].prefix(3)) \(t.d)"
+        return t.y == Day.ymd(Day.today()).y ? short : "\(short), \(t.y)"
+    }
+
     private func lineRow(_ line: ImportLine) -> some View {
         let amount = line.row.amount ?? 0
         let needs = line.status == .needsCategory
@@ -258,10 +265,18 @@ struct ImportView: View {
                 IconBadge(symbol: needs ? "questionmark" : "minus", group: needs ? .expenses : .bills)
             }
             VStack(alignment: .leading, spacing: 5) {
-                Text(line.row.description).font(.body.weight(.medium)).foregroundStyle(dimmed ? Theme.sub : Theme.ink)
-                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Text("\(Fmt.shortDate(line.row.day ?? 0)) · \(statusText(line))").font(.footnote)
-                    .foregroundStyle(needs ? Theme.accent : Theme.sub).lineLimit(1)
+                // The amount shares the first line only, so the status underneath has the full width.
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(BankImport.tidy(line.row.description)).font(.body.weight(.medium))
+                        .foregroundStyle(dimmed ? Theme.sub : Theme.ink)
+                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Text((amount > 0 ? "+" : "") + Fmt.money(abs(amount), cents: true))
+                        .font(.body.weight(.semibold)).monospacedDigit().lineLimit(1).layoutPriority(1)
+                        .foregroundStyle(dimmed ? Theme.sub : (amount > 0 ? Theme.deep(.income) : Theme.ink))
+                }
+                Text("\(dateText(line.row.day ?? 0)) · \(statusText(line))").font(.footnote)
+                    .foregroundStyle(needs ? Theme.accent : Theme.sub).lineLimit(1).minimumScaleFactor(0.85)
                 Menu {
                     ForEach(MoneyGroup.allCases) { g in
                         Section(g.label) {
@@ -285,10 +300,6 @@ struct ImportView: View {
                     .clipShape(Capsule())
                 }
             }
-            Spacer(minLength: 6)
-            Text((amount > 0 ? "+" : "") + Fmt.money(abs(amount), cents: true))
-                .font(.body.weight(.semibold)).monospacedDigit()
-                .foregroundStyle(dimmed ? Theme.sub : (amount > 0 ? Theme.deep(.income) : Theme.ink))
         }
         .padding(.vertical, 8)
     }

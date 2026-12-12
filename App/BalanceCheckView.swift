@@ -11,16 +11,29 @@ struct BalanceCheckView: View {
         Screen {
             result(expected: expected, asofLabel: asofLabel)
             Card(title: "Your main account") {
-                OptionalAmountField(title: "On \(asofLabel)", value: $store.config.bankStart)
+                balanceRow("On \(asofLabel)", $store.config.bankStart)
                 Divider().overlay(Theme.line)
-                OptionalAmountField(title: "Right now", value: $store.config.bankNow)
+                balanceRow("Right now", $store.config.bankNow)
             }
-            Text("Type what the account held on the balance date and what it holds now. The app adds everything in and takes off everything out since that date, then compares. Entries logged to Credit Card are left out, because they have not touched this account yet. The balance date is set on Setup, under Options.")
+            Text("The app starts from the first balance, adds what came in and takes off what went out, then compares. Credit Card entries are left out because they have not touched this account. The date is set on Setup, under Options.")
                 .font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Balance check")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func balanceRow(_ title: String, _ value: Binding<Double?>) -> some View {
+        HStack(spacing: 6) {
+            Text(title).foregroundStyle(Theme.ink)
+            Spacer()
+            Text("$").foregroundStyle(Theme.sub)
+            AmountField(value: Binding(get: { value.wrappedValue ?? 0 }, set: { value.wrappedValue = $0 }), grouped: true)
+                .font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink)
+                .frame(width: 112)
+                .padding(.vertical, 6).padding(.horizontal, 10)
+                .background(Theme.bg).clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
     }
 
     private func result(expected: Double?, asofLabel: String) -> some View {

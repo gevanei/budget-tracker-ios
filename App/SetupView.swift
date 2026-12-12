@@ -14,15 +14,17 @@ struct SetupView: View {
                 } footer: {
                     Text("Usually the 1st of this month. Anything set to count itself is counted from this date on.")
                 }
-                .listRowBackground(Theme.card)
+                .setupRows()
                 ForEach([MoneyGroup.income, .bills]) { g in itemSection(g) }
                 Section {
                     ForEach($store.config.expenses) { $e in
                         HStack(spacing: 12) {
-                            IconBadge(symbol: Icons.symbol(for: e.name, group: .expenses), group: .expenses, size: 30)
-                            TextField("Category", text: $e.name)
+                            IconBadge(symbol: Icons.symbol(for: e.name, group: .expenses), group: .expenses)
+                            TextField("Category", text: $e.name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)
                             Spacer()
-                            AmountField(value: $e.budget).frame(width: 96)
+                            Text("$").foregroundStyle(Theme.sub)
+                            AmountField(value: $e.budget, grouped: true).frame(width: 76)
+                                .font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink)
                         }
                     }
                     .onDelete { offsets in store.config.expenses.remove(atOffsets: offsets) }
@@ -32,28 +34,30 @@ struct SetupView: View {
                 } footer: {
                     Text("A monthly budget for each kind of everyday spending.")
                 }
-                .listRowBackground(Theme.card)
+                .setupRows()
                 ForEach([MoneyGroup.savings, .debt]) { g in itemSection(g) }
                 Section {
                     DatePicker("Balances are as of", selection: dateBinding(\.asof), displayedComponents: .date)
                     Toggle("Roll unspent money into next month", isOn: $store.config.rollover)
                 } header: {
-                    Text("Options")
+                    sectionTitle("Options")
                 } footer: {
                     Text("The balance date is the day you typed the savings and debt balances. Money moved after it is added on top.")
                 }
-                .listRowBackground(Theme.card)
+                .setupRows()
                 Section {
                     Button("Load a setup file") { importing = true }
                     Button("Clear everything and start over", role: .destructive) { confirmReset = true }
                 } footer: {
                     Text(store.notice ?? "Everything stays on this iPhone. Nothing is sent anywhere.")
                 }
-                .listRowBackground(Theme.card)
+                .setupRows()
             }
             .navigationTitle("Setup")
             .scrollContentBackground(.hidden)
+            .contentMargins(.horizontal, Theme.margin, for: .scrollContent)
             .background(Theme.bg.ignoresSafeArea())
+            .tabBarShelf()
             .scrollDismissesKeyboard(.immediately)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
@@ -91,8 +95,8 @@ struct SetupView: View {
                     ItemEditor(item: $it, group: g)
                 } label: {
                     HStack(spacing: 12) {
-                        IconBadge(symbol: Icons.symbol(for: it.name, group: g), group: g, size: 30)
-                        Text(it.name.isEmpty ? "Unnamed" : it.name).foregroundStyle(Theme.ink).lineLimit(1)
+                        IconBadge(symbol: Icons.symbol(for: it.name, group: g), group: g)
+                        Text(it.name.isEmpty ? "Unnamed" : it.name).font(.body.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
                         if it.amount > 0 {
                             Text(Fmt.money(it.amount, cents: it.amount != it.amount.rounded()))
@@ -109,12 +113,16 @@ struct SetupView: View {
         } header: {
             sectionHeader(g, total: store.config.items(g).reduce(0) { $0 + monthly($1) })
         }
-        .listRowBackground(Theme.card)
+        .setupRows()
+    }
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text).font(Theme.display(20)).foregroundStyle(Theme.ink).textCase(nil).padding(.bottom, 4)
     }
 
     private func sectionHeader(_ g: MoneyGroup, total: Double) -> some View {
         HStack(spacing: 8) {
-            Text(g.label).font(Theme.display(18)).foregroundStyle(Theme.ink)
+            Text(g.label).font(Theme.display(20)).foregroundStyle(Theme.ink)
             Spacer()
             if total > 0 {
                 Text("\(Fmt.money(total)) a month").font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit()
@@ -164,10 +172,19 @@ struct SetupView: View {
     }
 }
 
+private extension View {
+    /// Setup rows look like the cards everywhere else: white, with the same faint divider.
+    func setupRows() -> some View {
+        listRowBackground(Theme.card).listRowSeparatorTint(Theme.line)
+    }
+}
+
 /// A number box that updates its value on every keystroke.
 struct AmountField: View {
     @Binding var value: Double
     var scale = 1.0
+    /// Show thousands separators when the box is not being typed in.
+    var grouped = false
     @State private var text = ""
     @FocusState private var focused: Bool
 
@@ -176,14 +193,22 @@ struct AmountField: View {
             .keyboardType(.decimalPad)
             .multilineTextAlignment(.trailing)
             .focused($focused)
-            .onAppear { text = Self.show(value * scale) }
+            .onAppear { text = shown(value * scale) }
             .onChange(of: text) { _, newText in
                 let v = Self.parse(newText) / scale
                 if abs(v - value) > 0.0000001 { value = v }
             }
             .onChange(of: value) { _, newValue in
-                if !focused && abs(Self.parse(text) - newValue * scale) > 0.0000001 { text = Self.show(newValue * scale) }
+                if !focused && abs(Self.parse(text) - newValue * scale) > 0.0000001 { text = shown(newValue * scale) }
             }
+            .onChange(of: focused) { _, isFocused in
+                if grouped && !isFocused { text = shown(value * scale) }
+            }
+    }
+
+    private func shown(_ v: Double) -> String {
+        if grouped { return v == 0 ? "" : Fmt.plain(v) }
+        return Self.show(v)
     }
 
     static func parse(_ s: String) -> Double {
@@ -254,11 +279,13 @@ struct ItemEditor: View {
                      ? "Counts itself: the amount is counted on that day every month, so you never log it. Turn it off for anything you would rather log yourself."
                      : "Pick one real date it happens, such as your next payday or the next due date. Every other date is worked out from it.")
             }
+            .setupRows()
             if group == .savings {
                 Section("Goal") {
                     OptionalAmountField(title: "Goal target", value: $item.target)
                     OptionalAmountField(title: "Already saved", value: $item.saved)
                 }
+                .setupRows()
             }
             if group == .debt {
                 Section("Balance") {
@@ -266,10 +293,13 @@ struct ItemEditor: View {
                     OptionalAmountField(title: "APR %", value: $item.apr, scale: 100)
                     OptionalAmountField(title: "Original balance", value: $item.orig)
                 }
+                .setupRows()
             }
         }
         .scrollContentBackground(.hidden)
+        .contentMargins(.horizontal, Theme.margin, for: .scrollContent)
         .background(Theme.bg.ignoresSafeArea())
+        .tabBarShelf()
         .tint(Theme.accent)
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle(item.name.isEmpty ? group.label : item.name)

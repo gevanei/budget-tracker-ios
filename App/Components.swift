@@ -220,7 +220,26 @@ struct Screen<Content: View>: View {
                 .padding(.bottom, 32)
         }
         .background(Theme.bg.ignoresSafeArea())
+        .tabBarShelf()
     }
+}
+
+/// Keeps the floating tab bar on plain cream: rows fade out just above it instead of showing through it.
+private struct TabBarShelf: ViewModifier {
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .bottom) {
+            VStack(spacing: 0) {
+                LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 18)
+                Theme.bg.frame(height: 1).background(Theme.bg, ignoresSafeAreaEdges: .bottom)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+extension View {
+    func tabBarShelf() -> some View { modifier(TabBarShelf()) }
 }
 
 /// A dark block for a screen's headline figure.

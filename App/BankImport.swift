@@ -190,6 +190,33 @@ enum BankImport {
 
     // MARK: Tidying descriptions
 
+    private static let keepCapitals: Set<String> = [
+        "DFAS", "ATM", "ACH", "POS", "USAA", "NFCU", "SCU", "LLC", "USA", "US", "IRS", "VA", "DMV", "UPS", "USPS",
+        "CVS", "HEB", "TSP", "AAFES", "PX", "BX", "TV", "ID", "IRA", "HOA", "HSA", "APR",
+    ]
+
+    /// Bank text usually arrives in capitals. For showing only, "CITY GROCERY #114" becomes "City Grocery #114".
+    /// Text that already has small letters is left alone, and what is saved never changes.
+    static func tidy(_ text: String) -> String {
+        guard text.rangeOfCharacter(from: .lowercaseLetters) == nil,
+              text.rangeOfCharacter(from: .uppercaseLetters) != nil else { return text }
+        var out = ""
+        var run = ""
+        for ch in text + " " {
+            if ch.isLetter {
+                run.append(ch)
+                continue
+            }
+            if !run.isEmpty {
+                let word: String = keepCapitals.contains(run) ? run : String(run.prefix(1)) + run.dropFirst().lowercased()
+                out += word
+                run = ""
+            }
+            out.append(ch)
+        }
+        return String(out.dropLast())
+    }
+
     private static func mid(_ s: String, from position: Int) -> String {
         // 1-based start, like the spreadsheet's MID.
         let chars = Array(s)

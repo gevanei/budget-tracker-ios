@@ -10,6 +10,7 @@ struct YearView: View {
         let out: Double
         let groups: [MoneyGroup: Double]
         let future: Bool
+        let early: Bool   // before counting started, with nothing in it
         var id: Int { m }
         var kept: Double { income - out }
     }
@@ -25,6 +26,7 @@ struct YearView: View {
         let s = store.snapshot
         let rows = monthRows(s)
         let past = rows.filter { !$0.future }
+        let shown = past.filter { !$0.early }
         let income = past.reduce(0.0) { $0 + $1.income }
         let out = past.reduce(0.0) { $0 + $1.out }
         Screen {
@@ -35,9 +37,13 @@ struct YearView: View {
                              centsColor: Theme.onHero.opacity(0.55), showCents: false)
                 Text("\(Fmt.money(income)) in · \(Fmt.money(out)) out").font(.subheadline).foregroundStyle(Theme.onHero.opacity(0.7))
             }
-            chartCard(rows)
-            tableCard(rows, income: income, out: out)
-            groupsCard(past)
+            if shown.isEmpty {
+                Card { EmptyNote(text: "Nothing has been counted in \(String(store.year)) yet.") }
+            } else {
+                chartCard(shown)
+                tableCard(shown, income: income, out: out)
+                groupsCard(past)
+            }
         }
         .navigationTitle("Year overview")
         .navigationBarTitleDisplayMode(.inline)
@@ -45,6 +51,11 @@ struct YearView: View {
 
     private func monthRows(_ s: Snapshot) -> [MonthRow] {
         let t = Day.ymd(s.today)
+        var startIndex: Int? = nil
+        if let startDay = Day.parse(store.config.start) {
+            let st = Day.ymd(startDay)
+            startIndex = st.y * 12 + st.m
+        }
         var rows: [MonthRow] = []
         for m in 1...12 {
             let actual = Engine.groupActuals(s.model, y: store.year, m: m, today: s.today)
@@ -56,7 +67,11 @@ struct YearView: View {
             let out: Double = bills + spending + savings + debt
             let laterYear: Bool = store.year > t.y
             let laterMonth: Bool = store.year == t.y && m > t.m
-            rows.append(MonthRow(m: m, income: income, out: out, groups: actual, future: laterYear || laterMonth))
+            var beforeStart = false
+            if let startIndex { beforeStart = store.year * 12 + m < startIndex }
+            let nothing: Bool = income == 0 && out == 0
+            rows.append(MonthRow(m: m, income: income, out: out, groups: actual, future: laterYear || laterMonth,
+                                 early: beforeStart && nothing))
         }
         return rows
     }
@@ -68,10 +83,13 @@ struct YearView: View {
             bars.append(Bar(id: "in-\(r.m)", month: label, kind: "In", value: r.income))
             bars.append(Bar(id: "out-\(r.m)", month: label, kind: "Out", value: r.out))
         }
-        return Card(title: "In and out") {
+        // With only a few months, keep each pair of bars slim instead of letting it fill the card.
+        let few = rows.count <= 6
+        let pair: MarkDimension = rows.count > 8 ? .automatic : .fixed(30)
+        return Card(title: "In and out", trailing: span(rows)) {
             Chart(bars) { b in
                 BarMark(x: .value("Month", b.month), y: .value("Amount", b.value))
-                    .position(by: .value("Kind", b.kind))
+                    .position(by: .value("Kind", b.kind), axis: .horizontal, span: pair)
                     .foregroundStyle(by: .value("Kind", b.kind))
                     .cornerRadius(3)
             }
@@ -79,7 +97,7 @@ struct YearView: View {
             .chartXAxis {
                 AxisMarks { value in
                     AxisValueLabel {
-                        if let label = value.as(String.self) { Text(String(label.prefix(1))) }
+                        if let label = value.as(String.self) { Text(few ? label : String(label.prefix(1))) }
                     }
                 }
             }
@@ -94,6 +112,19 @@ struct YearView: View {
             .frame(height: 190)
             .padding(.top, 6)
         }
+    }
+
+    /// "Jul to Dec" when the year is not complete.
+    private func span(_ rows: [MonthRow]) -> String? {
+        guard rows.count < 12, let first = rows.first, let last = rows.last else { return nil }
+        let a = String(Fmt.months[first.m - 1].prefix(3))
+        let b = String(Fmt.months[last.m - 1].prefix(3))
+        return first.m == last.m ? a : "\(a) to \(b)"
+    }
+
+    private func keptColor(_ v: Double) -> Color {
+        if v < -0.5 { return Theme.accent }
+        return v > 0.5 ? Theme.deep(.income) : Theme.ink
     }
 
     private func cell(_ text: String, bold: Bool = false, color: Color = Theme.ink) -> some View {
@@ -113,16 +144,10 @@ struct YearView: View {
                 Divider().overlay(Theme.line)
                 HStack(spacing: 0) {
                     Text(Fmt.months[r.m - 1]).font(.footnote.weight(.medium))
-                        .foregroundStyle(r.future ? Theme.sub : Theme.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    if r.future {
-                        cell("–", color: Theme.sub)
-                        cell("–", color: Theme.sub)
-                        cell("–", color: Theme.sub)
-                    } else {
-                        cell(Fmt.money(r.income))
-                        cell(Fmt.money(r.out))
-                        cell(Fmt.money(r.kept), bold: true, color: r.kept < -0.5 ? Theme.accent : Theme.deep(.income))
-                    }
+                        .foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading)
+                    cell(Fmt.money(r.income))
+                    cell(Fmt.money(r.out))
+                    cell(Fmt.money(r.kept), bold: true, color: keptColor(r.kept))
                 }
                 .padding(.vertical, 1)
             }
@@ -131,7 +156,7 @@ struct YearView: View {
                 Text("Total").font(.footnote.weight(.bold)).foregroundStyle(Theme.ink).frame(maxWidth: .infinity, alignment: .leading)
                 cell(Fmt.money(income), bold: true)
                 cell(Fmt.money(out), bold: true)
-                cell(Fmt.money(income - out), bold: true, color: income - out < -0.5 ? Theme.accent : Theme.deep(.income))
+                cell(Fmt.money(income - out), bold: true, color: keptColor(income - out))
             }
         }
     }

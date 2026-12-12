@@ -160,6 +160,14 @@ enum Fmt {
         return String(format: ".%02d", min(99, max(0, c)))
     }
 
+    /// A typed-in amount with thousands separators and no dollar sign, such as "2,946.11" or "3,000".
+    static func plain(_ v: Double) -> String {
+        let r = (abs(v) * 100).rounded() / 100
+        let whole = grouped(r.rounded(.down))
+        let text = r == r.rounded(.down) ? whole : whole + cents(r)
+        return v < -0.005 ? "-" + text : text
+    }
+
     static let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
                          "November", "December"]
 

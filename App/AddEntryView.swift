@@ -14,7 +14,9 @@ struct AddEntryView: View {
     @State private var note = ""
     @State private var problem: String?
     @State private var savedCount = 0
-    @FocusState private var amountFocused: Bool
+    @FocusState private var focus: Field?
+
+    private enum Field { case amount, note }
 
     private let groupOrder: [MoneyGroup] = [.expenses, .bills, .income, .savings, .debt]
 
@@ -57,10 +59,14 @@ struct AddEntryView: View {
             }
             .background(Theme.bg.ignoresSafeArea())
             .scrollDismissesKeyboard(.interactively)
-            .safeAreaInset(edge: .bottom) { saveBar }
+            // The big button shows once the keypad is down; while typing, Save is at the top.
+            .safeAreaInset(edge: .bottom) { if focus == nil { saveBar } }
             .navigationTitle(editing == nil ? "Log a transaction" : "Edit entry")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).fontWeight(.semibold) }
+            }
             .onChange(of: group) { _, _ in if !names.contains(category) { category = "" } }
             .onAppear(perform: load)
             .sensoryFeedback(.success, trigger: savedCount)
@@ -75,15 +81,14 @@ struct AddEntryView: View {
             Text("$").font(Theme.display(32)).foregroundStyle(Theme.sub)
             TextField("0", text: $amountText)
                 .keyboardType(.decimalPad)
-                .font(Theme.display(64))
+                .font(Theme.display(56))
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: true, vertical: false)
-                .focused($amountFocused)
+                .focused($focus, equals: .amount)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
         .contentShape(Rectangle())
-        .onTapGesture { amountFocused = true }
+        .onTapGesture { focus = .amount }
     }
 
     private var groupPills: some View {
@@ -106,23 +111,36 @@ struct AddEntryView: View {
     }
 
     private var categoryGrid: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
+        // Two columns of tiles, so long names such as "Health & Medical" sit on one line beside their badge.
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 2), spacing: 8) {
             ForEach(names, id: \.self) { n in
-                Button { category = n } label: {
-                    VStack(spacing: 6) {
-                        IconBadge(symbol: Icons.symbol(for: n, group: group), group: group, size: 52, filled: category == n)
-                            .padding(4)
-                            .overlay(Circle().stroke(category == n ? Theme.deep(group) : Color.clear, lineWidth: 2))
-                        Text(n).font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(category == n ? Theme.ink : Theme.sub)
-                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
-                            .frame(height: 28, alignment: .top)
-                    }
-                    .frame(maxWidth: .infinity)
+                Button {
+                    category = n
+                    // With an amount typed, picking the category puts the keypad away and shows the rest.
+                    if !amountText.isEmpty { focus = nil }
+                } label: {
+                    categoryTile(n, picked: category == n)
                 }
                 .buttonStyle(.plain)
             }
         }
+    }
+
+    private func categoryTile(_ name: String, picked: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        return HStack(spacing: 10) {
+            IconBadge(symbol: Icons.symbol(for: name, group: group), group: group, size: 32, filled: picked)
+            Text(name).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
+                .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.85)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: 54)
+        .background(Theme.card)
+        .clipShape(shape)
+        .overlay(shape.stroke(picked ? Theme.deep(group) : Color.clear, lineWidth: 2))
+        .contentShape(Rectangle())
     }
 
     private var details: some View {
@@ -139,6 +157,7 @@ struct AddEntryView: View {
             }
             Divider().overlay(Theme.line)
             TextField("Note (optional)", text: $note).foregroundStyle(Theme.ink).padding(.vertical, 4)
+                .focused($focus, equals: .note)
         }
     }
 
@@ -166,7 +185,7 @@ struct AddEntryView: View {
             if !e.account.isEmpty { account = e.account }
             note = e.note
         } else {
-            amountFocused = true
+            focus = .amount
         }
     }
 
