@@ -79,7 +79,8 @@ fi
 
 # --- Issuer ID -----------------------------------------------------------------
 read -r -p "Issuer ID (paste it from App Store Connect): " issuer
-issuer="$(printf '%s' "$issuer" | tr -d '[:space:]')"
+# Keep only the ID itself, in case the paste brought terminal paste markers or spaces with it.
+issuer="$(printf '%s' "$issuer" | sed -E $'s/\x1b?\\[20[01]~//g' | tr -cd '0-9a-fA-F-')"
 [[ "$issuer" =~ ^[0-9a-fA-F-]{36}$ ]] || die "That doesn't look like an Issuer ID (36 characters, like 12345678-abcd-1234-abcd-123456789abc)."
 
 # --- Save the six secrets (values are piped, never shown) ----------------------
