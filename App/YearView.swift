@@ -93,7 +93,7 @@ struct YearView: View {
                     .foregroundStyle(by: .value("Kind", b.kind))
                     .cornerRadius(3)
             }
-            .chartForegroundStyleScale(["In": Theme.color(.income), "Out": Theme.color(.expenses)])
+            .chartForegroundStyleScale(["In": barFill(.income), "Out": barFill(.expenses)])
             .chartXAxis {
                 AxisMarks { value in
                     AxisValueLabel {
@@ -112,6 +112,10 @@ struct YearView: View {
             .frame(height: 190)
             .padding(.top, 6)
         }
+    }
+
+    private func barFill(_ g: MoneyGroup) -> LinearGradient {
+        LinearGradient(colors: [Theme.coinTop(g), Theme.color(g)], startPoint: .top, endPoint: .bottom)
     }
 
     /// "Jul to Dec" when the year is not complete.

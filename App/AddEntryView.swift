@@ -98,9 +98,12 @@ struct AddEntryView: View {
                     Button { group = g } label: {
                         Text(g.label).font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 16).frame(height: 36)
-                            .background(group == g ? Theme.deep(g) : Theme.card)
-                            .foregroundStyle(group == g ? Theme.onStatus : Theme.ink)
+                            .background {
+                                if group == g { Theme.coin(g) } else { Theme.card }
+                            }
+                            .foregroundStyle(group == g ? Color.white : Theme.ink)
                             .clipShape(Capsule())
+                            .shadow(color: Theme.shadow, radius: 6, x: 0, y: 3)
                     }
                     .buttonStyle(.plain)
                 }
@@ -129,7 +132,7 @@ struct AddEntryView: View {
     private func categoryTile(_ name: String, picked: Bool) -> some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return HStack(spacing: 10) {
-            IconBadge(symbol: Icons.symbol(for: name, group: group), group: group, size: 32, filled: picked)
+            IconBadge(symbol: Icons.symbol(for: name, group: group), group: group, size: 32)
             // One line where it fits, a touch smaller if that is what it takes, and two lines only as a last resort.
             ViewThatFits(in: .horizontal) {
                 Text(name).font(.subheadline.weight(.medium)).lineLimit(1)
@@ -142,8 +145,8 @@ struct AddEntryView: View {
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 54)
-        .background(Theme.card)
-        .clipShape(shape)
+        .background(picked ? Theme.color(group).opacity(0.16) : Color.clear)
+        .cardSurface(16)
         .overlay(shape.stroke(picked ? Theme.deep(group) : Color.clear, lineWidth: 2))
         .contentShape(Rectangle())
     }
@@ -170,9 +173,7 @@ struct AddEntryView: View {
         Button(action: save) {
             Text("Save").font(.headline).frame(maxWidth: .infinity, minHeight: 52)
         }
-        .background(Theme.accent)
-        .foregroundStyle(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accentSurface()
         .padding(.horizontal, Theme.margin)
         .padding(.vertical, 10)
         .background(Theme.bg)

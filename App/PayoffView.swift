@@ -87,7 +87,9 @@ struct PayoffView: View {
                     Button { store.config.payoffExtra = v } label: {
                         Text(v == 0 ? "None" : "+\(Fmt.money(v))").font(.footnote.weight(.semibold))
                             .padding(.horizontal, 12).padding(.vertical, 7)
-                            .background(extra.wrappedValue == v ? Theme.accent : Theme.bg)
+                            .background {
+                                if extra.wrappedValue == v { Theme.accentGradient } else { Theme.bg }
+                            }
                             .foregroundStyle(extra.wrappedValue == v ? Color.white : Theme.ink)
                             .clipShape(Capsule())
                     }
@@ -112,15 +114,29 @@ struct PayoffView: View {
         for (i, v) in r.paceBalances.enumerated() {
             points.append(Point(id: "pace-\(i)", month: i, owed: v, scenario: "Today's pace"))
         }
+        var wash: [Point] = []
+        for (i, v) in r.planBalances.enumerated() {
+            wash.append(Point(id: "wash-\(i)", month: i, owed: v, scenario: "Wash"))
+        }
+        let washFill = LinearGradient(colors: [Theme.accent.opacity(0.3), Theme.accent.opacity(0.02)],
+                                      startPoint: .top, endPoint: .bottom)
         let last = max(r.planBalances.count, r.paceBalances.count) - 1
         let step = last <= 60 ? 12 : (last <= 120 ? 24 : 60)
         let ticks = Array(stride(from: 0, through: max(last, step), by: step))
         return Card(title: "What you owe over time") {
-            Chart(points) { p in
-                LineMark(x: .value("Month", p.month), y: .value("Owed", p.owed))
-                    .foregroundStyle(by: .value("Scenario", p.scenario))
-                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .interpolationMethod(.monotone)
+            Chart {
+                // A soft wash under the plan line, so the faster route reads as the one that matters.
+                ForEach(wash) { p in
+                    AreaMark(x: .value("Month", p.month), y: .value("Owed", p.owed))
+                        .foregroundStyle(washFill)
+                        .interpolationMethod(.monotone)
+                }
+                ForEach(points) { p in
+                    LineMark(x: .value("Month", p.month), y: .value("Owed", p.owed))
+                        .foregroundStyle(by: .value("Scenario", p.scenario))
+                        .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .interpolationMethod(.monotone)
+                }
             }
             .chartForegroundStyleScale(["With this plan": Theme.accent, "Today's pace": Theme.sub.opacity(0.7)])
             .chartXAxis {

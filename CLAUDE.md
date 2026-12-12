@@ -46,6 +46,10 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
 - **Design.** Cream canvas, white cards, espresso ink, terracotta accent, serif for headings and big
   numbers. One dark hero block per screen holds the one big number. Keep it calm: the owner called a busier
   dashboard overwhelming. Every row starts with a round `IconBadge`. Overspend is terracotta text, not red.
+- **Surfaces come from three modifiers in `Components.swift`**, so depth stays the same everywhere:
+  `cardSurface()` (white, soft shadow), `heroSurface()` (espresso with a warm glow) and `accentSurface()`
+  (terracotta button). Screens sit on `Backdrop()`. Do not hand-roll `background` + `clipShape` for these.
+  Badges are coins: the group's gradient with a white symbol.
 - The tab bar floats over the content. Every scrolling screen ends with `.tabBarShelf()` (already inside
   `Screen` and the three month tabs) so rows fade out above the bar instead of showing through it.
 - One accent: terracotta for buttons and selected chips. Group colours are for badges and chart marks only.

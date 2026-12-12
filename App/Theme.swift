@@ -25,10 +25,26 @@ enum Theme {
     static let onStatus = Color(light: 0xFFFFFF, dark: 0x1D1715)
     static let left = Color(hex: 0x6FBDB6)
 
-    // The one dark block on each screen that holds the big number.
-    static let hero = Color(light: 0x3F322E, dark: 0x5A3D32)
-    static let heroStroke = Color(light: 0x3F322E, dark: 0x7A5244)
+    // The one dark block on each screen that holds the big number: espresso with a warm glow in one corner.
+    static let heroTop = Color(light: 0x4D3A33, dark: 0x5C4136)
+    static let heroBottom = Color(light: 0x2B201D, dark: 0x33241F)
+    static let heroGlow = Color(hex: 0xD67860)
+    static let heroStroke = shade(light: UIColor.clear, dark: UIColor.white.withAlphaComponent(0.09))
+    static let heroShadow = shade(light: UIColor(red: 0.25, green: 0.20, blue: 0.18, alpha: 0.30),
+                                  dark: UIColor.black.withAlphaComponent(0.45))
     static let onHero = Color(hex: 0xF7EFE6)
+
+    // Depth: cards lift off the cream with a soft shadow; in dark mode a hairline does the same job.
+    static let shadow = shade(light: UIColor(red: 0.25, green: 0.20, blue: 0.18, alpha: 0.08),
+                              dark: UIColor.black.withAlphaComponent(0.30))
+    static let cardStroke = shade(light: UIColor.clear, dark: UIColor.white.withAlphaComponent(0.06))
+
+    // The terracotta on buttons runs from a lighter top to a deeper bottom.
+    static let accentTop = Color(light: 0xD58470, dark: 0xE89A86)
+    static let accentBottom = Color(light: 0xB05E4E, dark: 0xC9735F)
+    static var accentGradient: LinearGradient {
+        LinearGradient(colors: [accentTop, accentBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
 
     static let margin: CGFloat = 20
     static let gap: CGFloat = 14
@@ -62,6 +78,36 @@ enum Theme {
         case .savings: return Color(light: 0x9C7220, dark: 0xEBC578)
         case .debt: return Color(light: 0x6F58A8, dark: 0xBCAAE3)
         }
+    }
+
+    /// The two ends of a badge's fill. Fixed in both modes, with a white symbol on top.
+    static func coinTop(_ g: MoneyGroup) -> Color {
+        switch g {
+        case .income: return Color(hex: 0x8FC2A4)
+        case .bills: return Color(hex: 0x8DB4DC)
+        case .expenses: return Color(hex: 0xEBA08F)
+        case .savings: return Color(hex: 0xEDC572)
+        case .debt: return Color(hex: 0xB9A6E2)
+        }
+    }
+
+    static func coinBottom(_ g: MoneyGroup) -> Color {
+        switch g {
+        case .income: return Color(hex: 0x4E8468)
+        case .bills: return Color(hex: 0x4A77A8)
+        case .expenses: return Color(hex: 0xB8604E)
+        case .savings: return Color(hex: 0xB8862B)
+        case .debt: return Color(hex: 0x6F58A8)
+        }
+    }
+
+    static func coin(_ g: MoneyGroup) -> LinearGradient {
+        LinearGradient(colors: [coinTop(g), coinBottom(g)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    /// A colour with its own transparency in each mode.
+    static func shade(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { trait in trait.userInterfaceStyle == .dark ? dark : light })
     }
 
     static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .bold, design: .serif) }

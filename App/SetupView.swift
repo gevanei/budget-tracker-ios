@@ -56,7 +56,7 @@ struct SetupView: View {
             .navigationTitle("Setup")
             .scrollContentBackground(.hidden)
             .contentMargins(.horizontal, Theme.margin, for: .scrollContent)
-            .background(Theme.bg.ignoresSafeArea())
+            .background(Backdrop())
             .tabBarShelf()
             .scrollDismissesKeyboard(.immediately)
             .toolbar {

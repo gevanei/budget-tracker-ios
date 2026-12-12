@@ -61,8 +61,7 @@ struct ImportView: View {
             Button { choosing = true } label: {
                 Label("Choose a bank file", systemImage: "doc.badge.plus").font(.headline).frame(maxWidth: .infinity, minHeight: 52)
             }
-            .background(Theme.accent).foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accentSurface()
             Button {
                 if let pasted = UIPasteboard.general.string, !pasted.isEmpty {
                     open(pasted)
@@ -209,7 +208,7 @@ struct ImportView: View {
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .background(Backdrop())
         .safeAreaInset(edge: .bottom) {
             Button { add(adding) } label: {
                 Text(adding.isEmpty ? "Nothing to add yet" : "Add \(adding.count) \(adding.count == 1 ? "transaction" : "transactions")")
@@ -232,8 +231,7 @@ struct ImportView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .cardSurface(18)
     }
 
     private func statusText(_ line: ImportLine) -> String {

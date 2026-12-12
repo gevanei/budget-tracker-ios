@@ -49,7 +49,7 @@ struct PlanView: View {
                     ForEach(shown) { slice in
                         SectorMark(angle: .value("Amount", slice.value), innerRadius: .ratio(0.7), angularInset: 2)
                             .cornerRadius(5)
-                            .foregroundStyle(slice.color)
+                            .foregroundStyle(slice.color.gradient)
                     }
                 }
                 .chartLegend(.hidden)

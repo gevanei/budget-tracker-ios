@@ -52,20 +52,20 @@ struct HomeView: View {
         return VStack(alignment: .leading, spacing: 12) {
             Text(store.config.rollover ? "LEFT TO SPEND · WITH ROLLOVER" : "LEFT TO SPEND")
                 .font(.caption.weight(.semibold)).kerning(0.8).foregroundStyle(Theme.onHero.opacity(0.6))
-            MoneyDisplay(value: mv.left, size: 56, color: mv.left < 0 ? Color(hex: 0xF0A79C) : Theme.onHero,
+            MoneyDisplay(value: mv.left, size: 60, color: mv.left < 0 ? Color(hex: 0xF0A79C) : Theme.onHero,
                          centsColor: Theme.onHero.opacity(0.55))
                 .padding(.top, -6)
             Text(subline).font(.subheadline).foregroundStyle(Theme.onHero.opacity(0.7))
             GeometryReader { geo in
                 HStack(spacing: 3) {
                     ForEach(shown) { p in
-                        Capsule().fill(p.color)
+                        Capsule().fill(p.color.gradient)
                             .frame(width: segmentWidth(full: geo.size.width, count: shown.count, fraction: p.value / max(total, 0.01)))
                     }
                     if shown.isEmpty { Capsule().fill(Theme.onHero.opacity(0.15)) }
                 }
             }
-            .frame(height: 8)
+            .frame(height: 10)
             .padding(.top, 4)
             .accessibilityLabel("Where this month's money has gone")
             // Only a key for the bar. The figures themselves are on the Plan tab.
@@ -93,9 +93,7 @@ struct HomeView: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.hero)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Theme.heroStroke, lineWidth: 1))
+        .heroSurface()
         .animation(.spring(duration: 0.5), value: store.month)
     }
 
@@ -146,6 +144,7 @@ struct HomeView: View {
                     }
                     .padding(.horizontal, Theme.margin)
                 }
+                .scrollClipDisabled()
                 .padding(.horizontal, -Theme.margin)
             }
         }
@@ -154,17 +153,25 @@ struct HomeView: View {
     private func tile(_ l: BudgetLine) -> some View {
         let over = l.plan > 0 && l.actual > l.plan + 0.005
         let status = l.plan <= 0 ? "no budget" : (over ? "\(Fmt.money(l.actual - l.plan)) over" : "\(Fmt.money(l.plan - l.actual)) left")
+        let used: Double = l.plan > 0 ? min(1, l.actual / l.plan) : 0
         return VStack(alignment: .leading, spacing: 4) {
-            IconBadge(symbol: Icons.symbol(for: l.name, group: .expenses), group: .expenses, size: 34)
+            // The ring around the badge fills as the budget is used.
+            ZStack {
+                Circle().stroke(Theme.line, lineWidth: 3)
+                Circle().trim(from: 0, to: CGFloat(used))
+                    .stroke(over ? Theme.accent : Theme.color(.expenses), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                IconBadge(symbol: Icons.symbol(for: l.name, group: .expenses), group: .expenses, size: 30)
+            }
+            .frame(width: 44, height: 44)
             Spacer(minLength: 4)
             Text(l.name).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).lineLimit(1)
             Text(Fmt.money(l.actual)).font(Theme.display(22)).foregroundStyle(Theme.ink).monospacedDigit().lineLimit(1)
             Text(status).font(.caption.weight(over ? .semibold : .regular)).foregroundStyle(over ? Theme.accent : Theme.sub).lineLimit(1)
         }
         .padding(14)
-        .frame(width: 146, height: 142, alignment: .leading)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .frame(width: 146, height: 150, alignment: .leading)
+        .cardSurface(18)
     }
 
     // MARK: Goals and debt

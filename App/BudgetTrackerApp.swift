@@ -64,7 +64,7 @@ struct RootView: View {
             MonthHeader(onAdd: { sheet = .add })
             content()
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .background(Backdrop())
         .tabBarShelf()
     }
 }

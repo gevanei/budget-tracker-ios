@@ -17,8 +17,7 @@ struct Card<Content: View>: View {
             VStack(alignment: .leading, spacing: 10) { content }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.card)
-                .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+                .cardSurface()
         }
     }
 }
@@ -48,7 +47,7 @@ struct Meter: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.line)
-                Capsule().fill(color).frame(width: geo.size.width * CGFloat(max(0, min(1, value))))
+                Capsule().fill(color.gradient).frame(width: geo.size.width * CGFloat(max(0, min(1, value))))
             }
         }
         .frame(height: height)
@@ -66,6 +65,7 @@ struct MoneyDisplay: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 1) {
             Text(showCents ? Fmt.dollars(value) : Fmt.money(value)).font(Theme.display(size)).foregroundStyle(color)
+                .contentTransition(.numericText())
             if showCents { Text(Fmt.cents(value)).font(Theme.display(size * 0.5)).foregroundStyle(centsColor) }
         }
         .monospacedDigit()
@@ -91,21 +91,22 @@ struct RowAmount: View {
     }
 }
 
-/// The round coloured badge that starts every row.
+/// The round coloured badge that starts every row: a small coin in the group's colour with a white symbol.
 struct IconBadge: View {
     var symbol: String
     var group: MoneyGroup
     var size: CGFloat = 36
-    var filled = false
 
     var body: some View {
         ZStack {
-            Circle().fill(filled ? Theme.deep(group) : Theme.color(group).opacity(0.24))
+            Circle().fill(Theme.coin(group))
+            Circle().strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
             Image(systemName: symbol)
                 .font(.system(size: size * 0.42, weight: .semibold))
-                .foregroundStyle(filled ? Theme.onStatus : Theme.deep(group))
+                .foregroundStyle(Color.white)
         }
         .frame(width: size, height: size)
+        .shadow(color: Theme.coinBottom(group).opacity(0.28), radius: 4, x: 0, y: 3)
         .accessibilityHidden(true)
     }
 }
@@ -199,15 +200,19 @@ struct MonthHeader: View {
     var body: some View {
         HStack(spacing: 8) {
             Button { store.stepMonth(-1) } label: { Image(systemName: "chevron.left").font(.subheadline.weight(.semibold)).frame(width: 36, height: 36) }
-                .background(Theme.card).clipShape(Circle()).accessibilityLabel("Previous month")
+                .background(Theme.card).clipShape(Circle()).shadow(color: Theme.shadow, radius: 6, x: 0, y: 3)
+                .accessibilityLabel("Previous month")
             Text("\(Fmt.months[store.month - 1]) \(String(store.year))")
                 .font(Theme.display(24)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
                 .padding(.horizontal, 4)
             Button { store.stepMonth(1) } label: { Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).frame(width: 36, height: 36) }
-                .background(Theme.card).clipShape(Circle()).accessibilityLabel("Next month")
+                .background(Theme.card).clipShape(Circle()).shadow(color: Theme.shadow, radius: 6, x: 0, y: 3)
+                .accessibilityLabel("Next month")
             Spacer(minLength: 4)
             Button(action: onAdd) { Image(systemName: "plus").font(.headline).frame(width: 44, height: 44) }
-                .background(Theme.accent).foregroundStyle(.white).clipShape(Circle()).accessibilityLabel("Log a transaction")
+                .background(Theme.accentGradient).foregroundStyle(.white).clipShape(Circle())
+                .shadow(color: Theme.accentBottom.opacity(0.4), radius: 8, x: 0, y: 5)
+                .accessibilityLabel("Log a transaction")
         }
         .foregroundStyle(Theme.ink)
         .padding(.horizontal, Theme.margin)
@@ -229,8 +234,58 @@ struct Screen<Content: View>: View {
                 .padding(.top, 8)
                 .padding(.bottom, 32)
         }
-        .background(Theme.bg.ignoresSafeArea())
+        .background(Backdrop())
         .tabBarShelf()
+    }
+}
+
+/// The cream canvas, with a faint warm light falling from the top of the screen.
+struct Backdrop: View {
+    var body: some View {
+        ZStack(alignment: .top) {
+            Theme.bg
+            LinearGradient(colors: [Theme.accent.opacity(0.13), Theme.accent.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 340)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+extension View {
+    /// A white card: rounded, lifted off the canvas by a soft shadow.
+    func cardSurface(_ radius: CGFloat = Theme.radius) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return self.background(Theme.card)
+            .clipShape(shape)
+            .overlay(shape.stroke(Theme.cardStroke, lineWidth: 1))
+            .shadow(color: Theme.shadow, radius: 12, x: 0, y: 6)
+    }
+
+    /// The dark block behind a screen's one big number.
+    func heroSurface() -> some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        let glow = RadialGradient(colors: [Theme.heroGlow.opacity(0.62), Theme.heroGlow.opacity(0)],
+                                  center: .topTrailing, startRadius: 0, endRadius: 250)
+        let ember = RadialGradient(colors: [Theme.color(.savings).opacity(0.2), Theme.color(.savings).opacity(0)],
+                                   center: .bottomLeading, startRadius: 0, endRadius: 220)
+        return self.background {
+            ZStack {
+                LinearGradient(colors: [Theme.heroTop, Theme.heroBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+                glow
+                ember
+            }
+        }
+        .clipShape(shape)
+        .overlay(shape.stroke(Theme.heroStroke, lineWidth: 1))
+        .shadow(color: Theme.heroShadow, radius: 18, x: 0, y: 12)
+    }
+
+    /// A terracotta button face.
+    func accentSurface(_ radius: CGFloat = 16) -> some View {
+        self.background(Theme.accentGradient)
+            .foregroundStyle(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .shadow(color: Theme.accentBottom.opacity(0.35), radius: 10, x: 0, y: 6)
     }
 }
 
@@ -262,9 +317,7 @@ struct HeroCard<Content: View>: View {
         VStack(alignment: .leading, spacing: 10) { content }
             .padding(22)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.hero)
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Theme.heroStroke, lineWidth: 1))
+            .heroSurface()
     }
 }
 
@@ -284,11 +337,13 @@ struct Stepper2: View {
     var body: some View {
         HStack(spacing: 8) {
             Button(action: back) { Image(systemName: "chevron.left").font(.subheadline.weight(.semibold)).frame(width: 36, height: 36) }
-                .background(Theme.card).clipShape(Circle()).accessibilityLabel("Previous")
+                .background(Theme.card).clipShape(Circle()).shadow(color: Theme.shadow, radius: 6, x: 0, y: 3)
+                .accessibilityLabel("Previous")
             Text(label).font(Theme.display(22)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
             Button(action: forward) { Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).frame(width: 36, height: 36) }
-                .background(Theme.card).clipShape(Circle()).accessibilityLabel("Next")
+                .background(Theme.card).clipShape(Circle()).shadow(color: Theme.shadow, radius: 6, x: 0, y: 3)
+                .accessibilityLabel("Next")
         }
         .foregroundStyle(Theme.ink)
     }
@@ -307,8 +362,7 @@ struct StatPair: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+        .cardSurface()
     }
 }
 

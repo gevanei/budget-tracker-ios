@@ -54,8 +54,7 @@ struct ToolsView: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+        .cardSurface()
         .contentShape(Rectangle())
     }
 

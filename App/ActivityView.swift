@@ -70,7 +70,7 @@ struct ActivityView: View {
                 ForEach(points) { p in
                     BarMark(x: .value("Month", p.label), y: .value("Spent", p.spent), width: .ratio(0.62))
                         .cornerRadius(6)
-                        .foregroundStyle(p.current ? Theme.accent : Theme.color(.expenses).opacity(0.4))
+                        .foregroundStyle(barFill(current: p.current))
                         .annotation(position: .top, spacing: 4) {
                             if p.current {
                                 Text(Fmt.money(p.spent)).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink)
@@ -95,6 +95,12 @@ struct ActivityView: View {
                 Text("The dashed line is this month's plan of \(Fmt.money(plan)).").font(.caption).foregroundStyle(Theme.sub)
             }
         }
+    }
+
+    private func barFill(current: Bool) -> LinearGradient {
+        let top: Color = current ? Theme.accentTop : Theme.color(.expenses).opacity(0.55)
+        let bottom: Color = current ? Theme.accentBottom : Theme.color(.expenses).opacity(0.25)
+        return LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)
     }
 
     // MARK: What was logged, by day

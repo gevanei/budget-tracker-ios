@@ -26,8 +26,7 @@ struct SubscriptionsView: View {
                 Label("Add a subscription", systemImage: "plus.circle.fill").font(.headline)
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
-            .background(Theme.accent).foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accentSurface()
             Text("Each one counts itself under its category on the date it renews, so you never log it.")
                 .font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity, alignment: .leading)
         }
