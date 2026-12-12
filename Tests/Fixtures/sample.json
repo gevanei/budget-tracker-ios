@@ -1,0 +1,1189 @@
+{
+ "config": {
+  "start": "2026-07-01",
+  "asof": "2026-12-01",
+  "rollover": false,
+  "groups": {
+   "Income": [
+    {
+     "name": "Paycheck 1",
+     "amount": 2400.0,
+     "freq": "Monthly",
+     "day": 1,
+     "date": null,
+     "auto": true
+    },
+    {
+     "name": "Paycheck 2",
+     "amount": 2400.0,
+     "freq": "Monthly",
+     "day": 11,
+     "date": null,
+     "auto": true
+    },
+    {
+     "name": "Side Hustle",
+     "amount": 300.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false
+    },
+    {
+     "name": "Bonus",
+     "amount": 0.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false
+    },
+    {
+     "name": "Interest & Dividends",
+     "amount": 10.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false
+    },
+    {
+     "name": "Other Income",
+     "amount": 0.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false
+    }
+   ],
+   "Bills": [
+    {
+     "name": "Rent / Mortgage",
+     "amount": 1500.0,
+     "freq": "Monthly",
+     "day": 1,
+     "date": null,
+     "auto": true
+    },
+    {
+     "name": "Electricity",
+     "amount": 110.0,
+     "freq": "Monthly",
+     "day": 8,
+     "date": null,
+     "auto": false
+    },
+    {
+     "name": "Water & Trash",
+     "amount": 60.0,
+     "freq": "Monthly",
+     "day": 10,
+     "date": null,
+     "auto": false
+    },
+    {
+     "name": "Internet",
+     "amount": 70.0,
+     "freq": "Monthly",
+     "day": 5,
+     "date": null,
+     "auto": true
+    },
+    {
+     "name": "Phone",
+     "amount": 85.0,
+     "freq": "Monthly",
+     "day": 12,
+     "date": null,
+     "auto": true
+    },
+    {
+     "name": "Car Insurance",
+     "amount": 140.0,
+     "freq": "Monthly",
+     "day": 15,
+     "date": null,
+     "auto": true
+    },
+    {
+     "name": "Renters Insurance",
+     "amount": 20.0,
+     "freq": "Monthly",
+     "day": 3,
+     "date": null,
+     "auto": true
+    },
+    {
+     "name": "Health Insurance",
+     "amount": 0.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false
+    },
+    {
+     "name": "Subscriptions",
+     "amount": 45.0,
+     "freq": "Monthly",
+     "day": 4,
+     "date": null,
+     "auto": false
+    },
+    {
+     "name": "Gym",
+     "amount": 40.0,
+     "freq": "Monthly",
+     "day": 2,
+     "date": null,
+     "auto": true
+    },
+    {
+     "name": "Childcare",
+     "amount": 0.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false
+    },
+    {
+     "name": "Other Bills",
+     "amount": 240.0,
+     "freq": "Every 6 months",
+     "day": null,
+     "date": "2027-03-15",
+     "auto": true
+    }
+   ],
+   "Savings": [
+    {
+     "name": "Emergency Fund",
+     "amount": 300.0,
+     "freq": "Monthly",
+     "day": 2,
+     "date": null,
+     "auto": true,
+     "target": 10000.0,
+     "saved": 4000.0
+    },
+    {
+     "name": "Vacation Fund",
+     "amount": 100.0,
+     "freq": "Monthly",
+     "day": 2,
+     "date": null,
+     "auto": true,
+     "target": 3000.0,
+     "saved": 900.0
+    },
+    {
+     "name": "Retirement / Investing",
+     "amount": 300.0,
+     "freq": "Monthly",
+     "day": 15,
+     "date": null,
+     "auto": true,
+     "target": 6000.0,
+     "saved": 1500.0
+    },
+    {
+     "name": "New Car Fund",
+     "amount": 100.0,
+     "freq": "Monthly",
+     "day": 15,
+     "date": null,
+     "auto": true,
+     "target": 8000.0,
+     "saved": 1700.0
+    },
+    {
+     "name": "Holiday Fund",
+     "amount": 40.0,
+     "freq": "Monthly",
+     "day": 15,
+     "date": null,
+     "auto": true,
+     "target": 600.0,
+     "saved": 200.0
+    },
+    {
+     "name": "Home Down Payment",
+     "amount": 0.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false,
+     "target": 0.0,
+     "saved": 0.0
+    }
+   ],
+   "Debt": [
+    {
+     "name": "Credit Card 1",
+     "amount": 200.0,
+     "freq": "Monthly",
+     "day": 10,
+     "date": null,
+     "auto": true,
+     "balance": 3650.0,
+     "apr": 0.2499,
+     "orig": 4200.0
+    },
+    {
+     "name": "Credit Card 2",
+     "amount": 0.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false,
+     "balance": 0.0,
+     "apr": 0.0,
+     "orig": 0.0
+    },
+    {
+     "name": "Student Loan",
+     "amount": 180.0,
+     "freq": "Monthly",
+     "day": 5,
+     "date": null,
+     "auto": true,
+     "balance": 15200.0,
+     "apr": 0.055,
+     "orig": 18500.0
+    },
+    {
+     "name": "Car Loan",
+     "amount": 320.0,
+     "freq": "Monthly",
+     "day": 8,
+     "date": null,
+     "auto": true,
+     "balance": 9400.0,
+     "apr": 0.069,
+     "orig": 18000.0
+    },
+    {
+     "name": "Personal Loan",
+     "amount": 0.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false,
+     "balance": 0.0,
+     "apr": 0.0,
+     "orig": 0.0
+    },
+    {
+     "name": "Other Debt",
+     "amount": 0.0,
+     "freq": "Monthly",
+     "day": null,
+     "date": null,
+     "auto": false,
+     "balance": 0.0,
+     "apr": 0.0,
+     "orig": 0.0
+    }
+   ]
+  },
+  "expenses": [
+   {
+    "name": "Groceries",
+    "budget": 500.0
+   },
+   {
+    "name": "Dining Out",
+    "budget": 200.0
+   },
+   {
+    "name": "Gas & Transport",
+    "budget": 180.0
+   },
+   {
+    "name": "Shopping",
+    "budget": 150.0
+   },
+   {
+    "name": "Personal Care",
+    "budget": 60.0
+   },
+   {
+    "name": "Entertainment",
+    "budget": 100.0
+   },
+   {
+    "name": "Household",
+    "budget": 75.0
+   },
+   {
+    "name": "Health & Medical",
+    "budget": 50.0
+   },
+   {
+    "name": "Pets",
+    "budget": 60.0
+   },
+   {
+    "name": "Gifts",
+    "budget": 50.0
+   },
+   {
+    "name": "Travel",
+    "budget": 0.0
+   },
+   {
+    "name": "Education",
+    "budget": 0.0
+   },
+   {
+    "name": "Kids",
+    "budget": 0.0
+   },
+   {
+    "name": "Miscellaneous",
+    "budget": 35.0
+   }
+  ],
+  "repeating": [
+   {
+    "category": "Subscriptions",
+    "amount": 15.99,
+    "freq": "Monthly",
+    "start": "2026-07-04",
+    "end": null
+   },
+   {
+    "category": "Subscriptions",
+    "amount": 11.99,
+    "freq": "Monthly",
+    "start": "2026-07-09",
+    "end": null
+   },
+   {
+    "category": "Subscriptions",
+    "amount": 16.99,
+    "freq": "Monthly",
+    "start": "2026-07-18",
+    "end": null
+   },
+   {
+    "category": "Shopping",
+    "amount": 139.0,
+    "freq": "Yearly",
+    "start": "2026-09-15",
+    "end": null
+   }
+  ],
+  "accounts": [
+   "Checking",
+   "Savings",
+   "Credit Card",
+   "Debit Card",
+   "Cash",
+   "Other"
+  ]
+ },
+ "rows": [
+  {
+   "d": "2026-07-03",
+   "c": "Groceries",
+   "a": 88.97,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-07-05",
+   "c": "Gas & Transport",
+   "a": 35.55,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-07-06",
+   "c": "Dining Out",
+   "a": 36.79,
+   "n": "Lunch with friends"
+  },
+  {
+   "d": "2026-07-07",
+   "c": "Household",
+   "a": 42.35,
+   "n": "Cleaning supplies"
+  },
+  {
+   "d": "2026-07-08",
+   "c": "Electricity",
+   "a": 106.02,
+   "n": "Power bill"
+  },
+  {
+   "d": "2026-07-09",
+   "c": "Entertainment",
+   "a": 26.35,
+   "n": "Movie night"
+  },
+  {
+   "d": "2026-07-10",
+   "c": "Water & Trash",
+   "a": 46.88,
+   "n": "Utilities"
+  },
+  {
+   "d": "2026-07-10",
+   "c": "Groceries",
+   "a": 122.2,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-07-11",
+   "c": "Shopping",
+   "a": 63.71,
+   "n": "New shoes"
+  },
+  {
+   "d": "2026-07-12",
+   "c": "Pets",
+   "a": 62.33,
+   "n": "Food + vet copay"
+  },
+  {
+   "d": "2026-07-13",
+   "c": "Personal Care",
+   "a": 28.38,
+   "n": "Haircut"
+  },
+  {
+   "d": "2026-07-14",
+   "c": "Dining Out",
+   "a": 50.92,
+   "n": "Date night"
+  },
+  {
+   "d": "2026-07-16",
+   "c": "Gas & Transport",
+   "a": 43.8,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-07-17",
+   "c": "Groceries",
+   "a": 100.8,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-07-18",
+   "c": "Miscellaneous",
+   "a": 18.78,
+   "n": "Parking"
+  },
+  {
+   "d": "2026-07-19",
+   "c": "Entertainment",
+   "a": 39.52,
+   "n": "Concert tickets"
+  },
+  {
+   "d": "2026-07-20",
+   "c": "Side Hustle",
+   "a": 290.42,
+   "n": "Freelance gig"
+  },
+  {
+   "d": "2026-07-20",
+   "c": "Gifts",
+   "a": 47.88,
+   "n": "Birthday gift"
+  },
+  {
+   "d": "2026-07-21",
+   "c": "Shopping",
+   "a": 116.21,
+   "n": "Jacket"
+  },
+  {
+   "d": "2026-07-22",
+   "c": "Dining Out",
+   "a": 46.53,
+   "n": "Takeout"
+  },
+  {
+   "d": "2026-07-23",
+   "c": "Groceries",
+   "a": 126.54,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-08-03",
+   "c": "Groceries",
+   "a": 77.21,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-08-05",
+   "c": "Gas & Transport",
+   "a": 48.62,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-08-06",
+   "c": "Dining Out",
+   "a": 31.31,
+   "n": "Lunch with friends"
+  },
+  {
+   "d": "2026-08-07",
+   "c": "Household",
+   "a": 44.0,
+   "n": "Cleaning supplies"
+  },
+  {
+   "d": "2026-08-08",
+   "c": "Electricity",
+   "a": 86.82,
+   "n": "Power bill"
+  },
+  {
+   "d": "2026-08-09",
+   "c": "Entertainment",
+   "a": 25.64,
+   "n": "Movie night"
+  },
+  {
+   "d": "2026-08-10",
+   "c": "Water & Trash",
+   "a": 66.3,
+   "n": "Utilities"
+  },
+  {
+   "d": "2026-08-10",
+   "c": "Groceries",
+   "a": 104.69,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-08-11",
+   "c": "Shopping",
+   "a": 82.86,
+   "n": "New shoes"
+  },
+  {
+   "d": "2026-08-12",
+   "c": "Pets",
+   "a": 68.12,
+   "n": "Food + vet copay"
+  },
+  {
+   "d": "2026-08-13",
+   "c": "Personal Care",
+   "a": 33.03,
+   "n": "Haircut"
+  },
+  {
+   "d": "2026-08-14",
+   "c": "Dining Out",
+   "a": 63.4,
+   "n": "Date night"
+  },
+  {
+   "d": "2026-08-16",
+   "c": "Gas & Transport",
+   "a": 36.59,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-08-17",
+   "c": "Groceries",
+   "a": 71.05,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-08-18",
+   "c": "Miscellaneous",
+   "a": 19.59,
+   "n": "Parking"
+  },
+  {
+   "d": "2026-08-19",
+   "c": "Entertainment",
+   "a": 48.57,
+   "n": "Concert tickets"
+  },
+  {
+   "d": "2026-08-19",
+   "c": "Health & Medical",
+   "a": 44.6,
+   "n": "Pharmacy"
+  },
+  {
+   "d": "2026-08-20",
+   "c": "Side Hustle",
+   "a": 266.24,
+   "n": "Freelance gig"
+  },
+  {
+   "d": "2026-08-20",
+   "c": "Gifts",
+   "a": 36.73,
+   "n": "Birthday gift"
+  },
+  {
+   "d": "2026-08-21",
+   "c": "Shopping",
+   "a": 116.63,
+   "n": "Jacket"
+  },
+  {
+   "d": "2026-08-22",
+   "c": "Dining Out",
+   "a": 47.75,
+   "n": "Takeout"
+  },
+  {
+   "d": "2026-08-23",
+   "c": "Groceries",
+   "a": 95.4,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-09-03",
+   "c": "Groceries",
+   "a": 108.94,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-09-05",
+   "c": "Gas & Transport",
+   "a": 45.68,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-09-06",
+   "c": "Dining Out",
+   "a": 30.62,
+   "n": "Lunch with friends"
+  },
+  {
+   "d": "2026-09-07",
+   "c": "Household",
+   "a": 53.87,
+   "n": "Cleaning supplies"
+  },
+  {
+   "d": "2026-09-08",
+   "c": "Electricity",
+   "a": 105.53,
+   "n": "Power bill"
+  },
+  {
+   "d": "2026-09-09",
+   "c": "Entertainment",
+   "a": 32.62,
+   "n": "Movie night"
+  },
+  {
+   "d": "2026-09-10",
+   "c": "Water & Trash",
+   "a": 64.08,
+   "n": "Utilities"
+  },
+  {
+   "d": "2026-09-10",
+   "c": "Groceries",
+   "a": 110.44,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-09-11",
+   "c": "Shopping",
+   "a": 96.89,
+   "n": "New shoes"
+  },
+  {
+   "d": "2026-09-12",
+   "c": "Pets",
+   "a": 53.41,
+   "n": "Food + vet copay"
+  },
+  {
+   "d": "2026-09-12",
+   "c": "Bonus",
+   "a": 500.0,
+   "n": "Quarterly bonus"
+  },
+  {
+   "d": "2026-09-13",
+   "c": "Personal Care",
+   "a": 33.74,
+   "n": "Haircut"
+  },
+  {
+   "d": "2026-09-14",
+   "c": "Dining Out",
+   "a": 69.13,
+   "n": "Date night"
+  },
+  {
+   "d": "2026-09-16",
+   "c": "Gas & Transport",
+   "a": 38.36,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-09-17",
+   "c": "Groceries",
+   "a": 87.7,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-09-18",
+   "c": "Miscellaneous",
+   "a": 17.94,
+   "n": "Parking"
+  },
+  {
+   "d": "2026-09-19",
+   "c": "Entertainment",
+   "a": 48.33,
+   "n": "Concert tickets"
+  },
+  {
+   "d": "2026-09-20",
+   "c": "Side Hustle",
+   "a": 307.01,
+   "n": "Freelance gig"
+  },
+  {
+   "d": "2026-09-20",
+   "c": "Gifts",
+   "a": 41.29,
+   "n": "Birthday gift"
+  },
+  {
+   "d": "2026-09-21",
+   "c": "Shopping",
+   "a": 130.97,
+   "n": "Jacket"
+  },
+  {
+   "d": "2026-09-21",
+   "c": "Travel",
+   "a": 318.4,
+   "n": "Weekend trip"
+  },
+  {
+   "d": "2026-09-22",
+   "c": "Dining Out",
+   "a": 44.75,
+   "n": "Takeout"
+  },
+  {
+   "d": "2026-09-23",
+   "c": "Groceries",
+   "a": 113.61,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-10-03",
+   "c": "Groceries",
+   "a": 100.45,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-10-05",
+   "c": "Gas & Transport",
+   "a": 43.48,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-10-06",
+   "c": "Dining Out",
+   "a": 33.84,
+   "n": "Lunch with friends"
+  },
+  {
+   "d": "2026-10-07",
+   "c": "Household",
+   "a": 59.96,
+   "n": "Cleaning supplies"
+  },
+  {
+   "d": "2026-10-08",
+   "c": "Electricity",
+   "a": 124.79,
+   "n": "Power bill"
+  },
+  {
+   "d": "2026-10-09",
+   "c": "Entertainment",
+   "a": 27.68,
+   "n": "Movie night"
+  },
+  {
+   "d": "2026-10-09",
+   "c": "Education",
+   "a": 59.0,
+   "n": "Online course"
+  },
+  {
+   "d": "2026-10-10",
+   "c": "Water & Trash",
+   "a": 62.4,
+   "n": "Utilities"
+  },
+  {
+   "d": "2026-10-10",
+   "c": "Groceries",
+   "a": 98.26,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-10-11",
+   "c": "Shopping",
+   "a": 87.08,
+   "n": "New shoes"
+  },
+  {
+   "d": "2026-10-12",
+   "c": "Pets",
+   "a": 68.36,
+   "n": "Food + vet copay"
+  },
+  {
+   "d": "2026-10-13",
+   "c": "Personal Care",
+   "a": 42.59,
+   "n": "Haircut"
+  },
+  {
+   "d": "2026-10-14",
+   "c": "Dining Out",
+   "a": 70.9,
+   "n": "Date night"
+  },
+  {
+   "d": "2026-10-16",
+   "c": "Gas & Transport",
+   "a": 41.01,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-10-17",
+   "c": "Groceries",
+   "a": 83.7,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-10-18",
+   "c": "Miscellaneous",
+   "a": 24.17,
+   "n": "Parking"
+  },
+  {
+   "d": "2026-10-19",
+   "c": "Entertainment",
+   "a": 35.55,
+   "n": "Concert tickets"
+  },
+  {
+   "d": "2026-10-20",
+   "c": "Side Hustle",
+   "a": 270.37,
+   "n": "Freelance gig"
+  },
+  {
+   "d": "2026-10-20",
+   "c": "Gifts",
+   "a": 34.16,
+   "n": "Birthday gift"
+  },
+  {
+   "d": "2026-10-21",
+   "c": "Shopping",
+   "a": 93.46,
+   "n": "Jacket"
+  },
+  {
+   "d": "2026-10-22",
+   "c": "Dining Out",
+   "a": 39.29,
+   "n": "Takeout"
+  },
+  {
+   "d": "2026-10-22",
+   "c": "Gifts",
+   "a": 55.0,
+   "n": "Birthday gift"
+  },
+  {
+   "d": "2026-10-23",
+   "c": "Groceries",
+   "a": 116.97,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-11-03",
+   "c": "Groceries",
+   "a": 80.72,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-11-05",
+   "c": "Gas & Transport",
+   "a": 37.34,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-11-06",
+   "c": "Dining Out",
+   "a": 32.84,
+   "n": "Lunch with friends"
+  },
+  {
+   "d": "2026-11-07",
+   "c": "Household",
+   "a": 60.68,
+   "n": "Cleaning supplies"
+  },
+  {
+   "d": "2026-11-08",
+   "c": "Electricity",
+   "a": 85.11,
+   "n": "Power bill"
+  },
+  {
+   "d": "2026-11-09",
+   "c": "Entertainment",
+   "a": 27.37,
+   "n": "Movie night"
+  },
+  {
+   "d": "2026-11-10",
+   "c": "Water & Trash",
+   "a": 59.47,
+   "n": "Utilities"
+  },
+  {
+   "d": "2026-11-10",
+   "c": "Groceries",
+   "a": 142.35,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-11-11",
+   "c": "Shopping",
+   "a": 91.23,
+   "n": "New shoes"
+  },
+  {
+   "d": "2026-11-12",
+   "c": "Pets",
+   "a": 74.48,
+   "n": "Food + vet copay"
+  },
+  {
+   "d": "2026-11-13",
+   "c": "Personal Care",
+   "a": 31.59,
+   "n": "Haircut"
+  },
+  {
+   "d": "2026-11-14",
+   "c": "Dining Out",
+   "a": 59.79,
+   "n": "Date night"
+  },
+  {
+   "d": "2026-11-16",
+   "c": "Gas & Transport",
+   "a": 42.49,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-11-17",
+   "c": "Groceries",
+   "a": 103.03,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-11-18",
+   "c": "Miscellaneous",
+   "a": 27.03,
+   "n": "Parking"
+  },
+  {
+   "d": "2026-11-19",
+   "c": "Entertainment",
+   "a": 38.09,
+   "n": "Concert tickets"
+  },
+  {
+   "d": "2026-11-20",
+   "c": "Side Hustle",
+   "a": 235.82,
+   "n": "Freelance gig"
+  },
+  {
+   "d": "2026-11-20",
+   "c": "Gifts",
+   "a": 35.28,
+   "n": "Birthday gift"
+  },
+  {
+   "d": "2026-11-21",
+   "c": "Shopping",
+   "a": 99.21,
+   "n": "Jacket"
+  },
+  {
+   "d": "2026-11-22",
+   "c": "Dining Out",
+   "a": 48.43,
+   "n": "Takeout"
+  },
+  {
+   "d": "2026-11-23",
+   "c": "Groceries",
+   "a": 108.72,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-11-24",
+   "c": "Travel",
+   "a": 186.25,
+   "n": "Thanksgiving trip"
+  },
+  {
+   "d": "2026-12-03",
+   "c": "Groceries",
+   "a": 86.38,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-12-05",
+   "c": "Gas & Transport",
+   "a": 32.84,
+   "n": "Fill-up"
+  },
+  {
+   "d": "2026-12-06",
+   "c": "Dining Out",
+   "a": 33.27,
+   "n": "Lunch with friends"
+  },
+  {
+   "d": "2026-12-07",
+   "c": "Household",
+   "a": 49.16,
+   "n": "Cleaning supplies"
+  },
+  {
+   "d": "2026-12-08",
+   "c": "Electricity",
+   "a": 107.42,
+   "n": "Power bill"
+  },
+  {
+   "d": "2026-12-09",
+   "c": "Entertainment",
+   "a": 33.58,
+   "n": "Movie night"
+  },
+  {
+   "d": "2026-12-10",
+   "c": "Water & Trash",
+   "a": 63.08,
+   "n": "Utilities"
+  },
+  {
+   "d": "2026-12-10",
+   "c": "Groceries",
+   "a": 122.63,
+   "n": "Weekly shop"
+  },
+  {
+   "d": "2026-12-11",
+   "c": "Shopping",
+   "a": 84.13,
+   "n": "New shoes"
+  },
+  {
+   "d": "2026-12-11",
+   "c": "Health & Medical",
+   "a": 30.0,
+   "n": "Dentist copay"
+  },
+  {
+   "d": "2026-12-12",
+   "c": "Pets",
+   "a": 69.18,
+   "n": "Food + vet copay"
+  },
+  {
+   "d": "2026-12-02",
+   "c": "Groceries",
+   "a": 62.18,
+   "n": "CITY GROCERY #114"
+  },
+  {
+   "d": "2026-12-04",
+   "c": "Gas & Transport",
+   "a": 41.07,
+   "n": "SHELL OIL 5521"
+  },
+  {
+   "d": "2026-12-06",
+   "c": "Dining Out",
+   "a": 6.75,
+   "n": "CORNER COFFEE CO"
+  },
+  {
+   "d": "2026-12-10",
+   "c": "Health & Medical",
+   "a": 18.4,
+   "n": "MAIN ST PHARMACY"
+  }
+ ],
+ "check": {
+  "today": "2026-12-12",
+  "year": 2026,
+  "month": 12,
+  "actual": [
+   4800.0,
+   1913.48,
+   669.57,
+   400.0,
+   700.0
+  ],
+  "plan": [
+   5110.0,
+   2070.0,
+   1460.0,
+   840.0,
+   700.0
+  ],
+  "left": 1116.95
+ },
+ "extra": {
+  "owed": 27622.23,
+  "saved": 8700,
+  "next": {
+   "Paycheck 1": "2027-01-01",
+   "Paycheck 2": "2027-01-11",
+   "Side Hustle": "2027-01-01",
+   "Interest & Dividends": "2027-01-01",
+   "Rent / Mortgage": "2027-01-01",
+   "Electricity": "2027-01-08",
+   "Water & Trash": "2027-01-10",
+   "Internet": "2027-01-05",
+   "Phone": "2026-12-12",
+   "Car Insurance": "2026-12-15",
+   "Renters Insurance": "2027-01-03",
+   "Subscriptions": "2027-01-04",
+   "Gym": "2027-01-02",
+   "Other Bills": "2027-03-15",
+   "Emergency Fund": "2027-01-02",
+   "Vacation Fund": "2027-01-02",
+   "Retirement / Investing": "2026-12-15",
+   "New Car Fund": "2026-12-15",
+   "Holiday Fund": "2026-12-15",
+   "Credit Card 1": "2027-01-10",
+   "Student Loan": "2027-01-05",
+   "Car Loan": "2027-01-08"
+  }
+ }
+}

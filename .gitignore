@@ -1,0 +1,10 @@
+*.xcodeproj
+build/
+DerivedData/
+.DS_Store
+*.xcarchive
+*.ipa
+AuthKey_*.p8
+*.p8
+*.mobileprovision
+*.cer

@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode version
+        run: xcodebuild -version
+
+      - name: Generate the Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick_simulator.py)
+          echo "Using simulator $UDID"
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+
+      - name: Build and run the tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project BudgetTracker.xcodeproj \
+            -scheme BudgetTracker \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: unre|Test Case|Test Suite|\*\* TEST|BUILD|Executed" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" xcodebuild.log
+
+      - name: Show the errors
+        if: failure()
+        run: |
+          grep -n -E "error:|fatal error|failed" xcodebuild.log | sort -u | head -80 | tee errors.txt
+          while IFS= read -r line; do echo "::error::${line}"; done < <(grep -E "error:" xcodebuild.log | sed 's/^.*BudgetTracker\/BudgetTracker\///' | sort -u | head -9)
+
+      - name: Take screenshots with sample data
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/BudgetTracker.app
+          UDID=${{ steps.sim.outputs.udid }}
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p shots
+          shot() {
+            xcrun simctl terminate "$UDID" com.gavany.budgettracker 2>/dev/null || true
+            SIMCTL_CHILD_BT_DEMO="$PWD/Tests/Fixtures/sample.json" SIMCTL_CHILD_BT_TAB="$2" SIMCTL_CHILD_BT_SHEET="$3" \
+              xcrun simctl launch "$UDID" com.gavany.budgettracker
+            sleep 6
+            xcrun simctl io "$UDID" screenshot "shots/$1.png"
+          }
+          shot 1-home home none
+          shot 2-activity activity none
+          shot 3-plan plan none
+          shot 4-setup setup none
+          shot 5-add home add
+          xcrun simctl ui "$UDID" appearance dark
+          shot 6-home-dark home none
+          sips -Z 1200 shots/*.png >/dev/null
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ci-output
+          path: |
+            shots
+            xcodebuild.log
+            errors.txt
+          if-no-files-found: ignore

@@ -1,0 +1,349 @@
+import Foundation
+
+/// Calendar arithmetic on whole days (days since 1970-01-01), so nothing depends on time zones.
+enum Day {
+    static func of(_ y: Int, _ m: Int, _ d: Int) -> Int {
+        let yy = m <= 2 ? y - 1 : y
+        let era = (yy >= 0 ? yy : yy - 399) / 400
+        let yoe = yy - era * 400
+        let mp = (m + 9) % 12
+        let doy = (153 * mp + 2) / 5 + d - 1
+        let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+        return era * 146097 + doe - 719468
+    }
+
+    static func ymd(_ n: Int) -> (y: Int, m: Int, d: Int) {
+        let z = n + 719468
+        let era = (z >= 0 ? z : z - 146096) / 146097
+        let doe = z - era * 146097
+        let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+        let mp = (5 * doy + 2) / 153
+        let d = doy - (153 * mp + 2) / 5 + 1
+        let m = mp < 10 ? mp + 3 : mp - 9
+        let y = yoe + era * 400 + (m <= 2 ? 1 : 0)
+        return (y, m, d)
+    }
+
+    static func eom(_ y: Int, _ m: Int) -> Int {
+        let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
+        return [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
+    }
+
+    static func monthEnd(_ y: Int, _ m: Int) -> Int { of(y, m, eom(y, m)) }
+
+    static func parse(_ s: String?) -> Int? {
+        guard let s = s else { return nil }
+        let parts = s.prefix(10).split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return of(parts[0], parts[1], parts[2])
+    }
+
+    static func iso(_ n: Int) -> String {
+        let t = ymd(n)
+        return String(format: "%04d-%02d-%02d", t.y, t.m, t.d)
+    }
+
+    static func from(_ date: Date) -> Int {
+        let c = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return of(c.year ?? 1970, c.month ?? 1, c.day ?? 1)
+    }
+
+    static func date(_ n: Int) -> Date {
+        let t = ymd(n)
+        return Calendar.current.date(from: DateComponents(year: t.y, month: t.m, day: t.d, hour: 12)) ?? Date()
+    }
+
+    static func today() -> Int { from(Date()) }
+}
+
+struct Row {
+    let d: Int
+    let c: String
+    let a: Double
+}
+
+/// One repeating line (from Setup, or a subscription-style item) reduced to the numbers the arithmetic needs.
+struct Prepared {
+    var name: String
+    var amt: Double
+    var auto: Bool
+    var n: Int          // every n months (0 when it repeats by days)
+    var p: Int          // every p days (0 when it repeats by months)
+    var H: Int          // anchor date
+    var dayA: Int       // day of the month
+    var mA: Int         // anchor month number (year * 12 + month)
+    var lo: Int?        // nothing counts on or before this day
+    var hi: Int?        // nothing counts after this day
+}
+
+struct BudgetCategory {
+    let group: MoneyGroup
+    let name: String
+    let item: Item?
+    let budget: Double
+    let pi: Prepared?
+}
+
+struct BudgetModel {
+    let cfg: Config
+    let cats: [BudgetCategory]
+    let rep: [Prepared]
+    let rows: [Row]
+
+    func cat(_ name: String) -> BudgetCategory? { cats.first { $0.name == name } }
+}
+
+struct BudgetLine: Identifiable {
+    let group: MoneyGroup
+    let name: String
+    let actual: Double
+    let plan: Double
+    var id: String { name }
+}
+
+struct MonthView {
+    let y: Int
+    let m: Int
+    let actual: [MoneyGroup: Double]
+    let plan: [MoneyGroup: Double]
+    let lines: [BudgetLine]
+    let out: Double
+    let left: Double
+    let carried: Double
+    let current: Bool
+    let safe: Double?
+    let onTrack: Bool
+}
+
+struct Upcoming: Identifiable {
+    let name: String
+    let group: MoneyGroup
+    let amount: Double
+    let when: Int
+    var id: String { name }
+}
+
+struct Goal: Identifiable {
+    let name: String
+    let total: Double
+    let target: Double
+    let pct: Double?
+    var id: String { name }
+}
+
+struct DebtLine: Identifiable {
+    let name: String
+    let now: Double
+    let orig: Double
+    let apr: Double
+    let payment: Double
+    var id: String { name }
+}
+
+struct Balances {
+    let goals: [Goal]
+    let debts: [DebtLine]
+    let owed: Double
+    let paidOff: Double?
+}
+
+struct Occurrence: Identifiable {
+    let name: String
+    let d: Int
+    let a: Double
+    var id: String { "\(name)-\(d)" }
+}
+
+/// The same arithmetic as the spreadsheet's hidden Calc tab, so the phone and the workbook agree.
+enum Engine {
+    static let monthsStep: [String: Int] = ["Every 3 months": 3, "Every 6 months": 6, "Yearly": 12]
+    static let frequencies = ["Monthly", "Every 2 weeks", "Weekly", "Every 3 months", "Every 6 months", "Yearly"]
+
+    static func floorDiv(_ a: Int, _ b: Int) -> Int {
+        let q = a / b
+        return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q
+    }
+
+    static func prepItem(_ it: Item, _ cfg: Config, year: Int) -> Prepared {
+        let start = Day.parse(cfg.start)
+        let p = it.freq == "Weekly" ? 7 : (it.freq == "Every 2 weeks" ? 14 : 0)
+        let n = p > 0 ? 0 : (monthsStep[it.freq] ?? 1)
+        var H: Int
+        var dayA: Int
+        if let anchor = Day.parse(it.date) {
+            H = anchor
+            dayA = Day.ymd(anchor).d
+        } else {
+            let b = Day.ymd(start ?? Day.of(year, 1, 1))
+            let dd = max(1, it.day ?? 1)
+            H = Day.of(b.y, b.m, min(dd, Day.eom(b.y, b.m)))
+            dayA = max(1, min(31, it.day ?? 1))
+        }
+        let h = Day.ymd(H)
+        return Prepared(name: it.name, amt: it.amount, auto: it.auto && it.amount > 0 && start != nil, n: n, p: p, H: H,
+                        dayA: dayA, mA: h.y * 12 + h.m, lo: start.map { $0 - 1 }, hi: nil)
+    }
+
+    static func prepRepeating(_ it: Repeating) -> Prepared? {
+        guard let H = Day.parse(it.start) else { return nil }
+        let h = Day.ymd(H)
+        let p = it.freq == "Weekly" ? 7 : (it.freq == "Every 2 weeks" ? 14 : 0)
+        return Prepared(name: it.category, amt: it.amount, auto: it.amount > 0, n: p > 0 ? 0 : (monthsStep[it.freq] ?? 1), p: p,
+                        H: H, dayA: h.d, mA: h.y * 12 + h.m, lo: H - 1, hi: Day.parse(it.end))
+    }
+
+    /// Index of the latest occurrence on or before day x.
+    static func k(_ pi: Prepared, _ x: Int) -> Int {
+        if pi.n > 0 {
+            let t = Day.ymd(x)
+            let passed = t.d < min(pi.dayA, Day.eom(t.y, t.m)) ? 1 : 0
+            return floorDiv(t.y * 12 + t.m - passed - pi.mA, pi.n)
+        }
+        return floorDiv(x - pi.H, pi.p)
+    }
+
+    /// Occurrences in (a, b].
+    static func occ(_ pi: Prepared, _ a: Int, _ b: Int) -> Int { b <= a ? 0 : max(0, k(pi, b) - k(pi, a)) }
+
+    /// What a self-counting line adds in (a, b], never past today.
+    static func autoAmount(_ pi: Prepared, _ a: Int, _ b: Int, today: Int) -> Double {
+        guard pi.auto, let lo = pi.lo else { return 0 }
+        let low = max(a, lo)
+        var high = min(b, today)
+        if let hi = pi.hi { high = min(high, hi) }
+        return pi.amt * Double(occ(pi, low, high))
+    }
+
+    static func nextDate(_ pi: Prepared, from today: Int) -> Int {
+        if pi.n > 0 {
+            let mi = pi.mA + (k(pi, today - 1) + 1) * pi.n
+            let y = floorDiv(mi - 1, 12)
+            let m = (mi - 1) - y * 12 + 1
+            return Day.of(y, m, min(pi.dayA, Day.eom(y, m)))
+        }
+        return pi.H + (floorDiv(today - 1 - pi.H, pi.p) + 1) * pi.p
+    }
+
+    static func buildModel(_ cfg: Config, rows: [Row], year: Int) -> BudgetModel {
+        var cats: [BudgetCategory] = []
+        var seen = Set<String>()
+        func add(_ c: BudgetCategory) {
+            guard !c.name.isEmpty, !seen.contains(c.name) else { return }
+            seen.insert(c.name)
+            cats.append(c)
+        }
+        for g in [MoneyGroup.income, .bills] {
+            for it in cfg.items(g) { add(BudgetCategory(group: g, name: it.name, item: it, budget: 0, pi: prepItem(it, cfg, year: year))) }
+        }
+        for e in cfg.expenses { add(BudgetCategory(group: .expenses, name: e.name, item: nil, budget: e.budget, pi: nil)) }
+        for g in [MoneyGroup.savings, .debt] {
+            for it in cfg.items(g) { add(BudgetCategory(group: g, name: it.name, item: it, budget: 0, pi: prepItem(it, cfg, year: year))) }
+        }
+        return BudgetModel(cfg: cfg, cats: cats, rep: (cfg.repeating ?? []).compactMap(prepRepeating), rows: rows)
+    }
+
+    static func catActual(_ model: BudgetModel, _ cat: BudgetCategory, _ a: Int, _ b: Int, today: Int) -> Double {
+        var v = cat.pi.map { autoAmount($0, a, b, today: today) } ?? 0
+        for r in model.rep where r.name == cat.name { v += autoAmount(r, a, b, today: today) }
+        for r in model.rows where r.c == cat.name && r.d > a && r.d <= b { v += r.a }
+        return v
+    }
+
+    static func catPlan(_ cat: BudgetCategory, _ a: Int, _ b: Int) -> Double {
+        if cat.group == .expenses { return cat.budget }
+        guard let pi = cat.pi, pi.amt > 0 else { return 0 }
+        return pi.amt * Double(occ(pi, a, b))
+    }
+
+    static func windowLeft(_ model: BudgetModel, _ a: Int, _ b: Int, today: Int) -> Double {
+        var left = 0.0
+        for c in model.cats {
+            let v = catActual(model, c, a, b, today: today)
+            left += c.group == .income ? v : -v
+        }
+        return left
+    }
+
+    static func monthView(_ model: BudgetModel, y: Int, m: Int, today: Int) -> MonthView {
+        let a = Day.of(y, m, 1) - 1
+        let b = Day.monthEnd(y, m)
+        var actual: [MoneyGroup: Double] = [:]
+        var plan: [MoneyGroup: Double] = [:]
+        for g in MoneyGroup.allCases { actual[g] = 0; plan[g] = 0 }
+        var lines: [BudgetLine] = []
+        for c in model.cats {
+            let act = catActual(model, c, a, b, today: today)
+            let pl = catPlan(c, a, b)
+            actual[c.group, default: 0] += act
+            plan[c.group, default: 0] += pl
+            lines.append(BudgetLine(group: c.group, name: c.name, actual: act, plan: pl))
+        }
+        let out = actual[.bills]! + actual[.expenses]! + actual[.savings]! + actual[.debt]!
+        var left = actual[.income]! - out
+        var carried = 0.0
+        if model.cfg.rollover {
+            carried = windowLeft(model, -10_000_000, a, today: today)
+            left += carried
+        }
+        let t = Day.ymd(today)
+        let current = t.y == y && t.m == m
+        let safe: Double? = current ? max(0, plan[.expenses]! - actual[.expenses]!) / Double(b - today + 1) : nil
+        let onTrack = actual[.bills]! + actual[.expenses]! <= plan[.bills]! + plan[.expenses]! + 0.005
+        return MonthView(y: y, m: m, actual: actual, plan: plan, lines: lines, out: out, left: left, carried: carried,
+                         current: current, safe: safe, onTrack: onTrack)
+    }
+
+    static func comingUp(_ model: BudgetModel, today: Int, count: Int) -> [Upcoming] {
+        var list: [Upcoming] = []
+        for c in model.cats where c.group == .bills || c.group == .debt {
+            guard let pi = c.pi, pi.amt > 0 else { continue }
+            list.append(Upcoming(name: c.name, group: c.group, amount: pi.amt, when: nextDate(pi, from: today)))
+        }
+        return Array(list.sorted { $0.when < $1.when }.prefix(count))
+    }
+
+    static func balances(_ model: BudgetModel, today: Int) -> Balances {
+        let asof = Day.parse(model.cfg.asof) ?? 0
+        var goals: [Goal] = []
+        var debts: [DebtLine] = []
+        for c in model.cats {
+            guard let it = c.item, let pi = c.pi else { continue }
+            if c.group == .savings, (it.target ?? 0) > 0 || (it.saved ?? 0) > 0 || pi.amt > 0 {
+                let total = (it.saved ?? 0) + catActual(model, c, asof, today, today: today)
+                let target = it.target ?? 0
+                goals.append(Goal(name: c.name, total: total, target: target, pct: target > 0 ? min(1, total / target) : nil))
+            }
+            if c.group == .debt, let balance = it.balance, balance > 0 {
+                let paid = catActual(model, c, asof, today, today: today)
+                let interest = (balance * (it.apr ?? 0) * Double(max(0, today - asof)) / 365 * 100).rounded() / 100
+                let now = max(0, balance - paid + interest)
+                let orig = (it.orig ?? 0) > 0 ? it.orig! : balance
+                debts.append(DebtLine(name: c.name, now: now, orig: orig, apr: it.apr ?? 0, payment: pi.amt))
+            }
+        }
+        let owed = debts.reduce(0) { $0 + $1.now }
+        let orig = debts.reduce(0) { $0 + $1.orig }
+        return Balances(goals: goals, debts: debts, owed: owed, paidOff: orig > 0 ? max(0, min(1, 1 - owed / orig)) : nil)
+    }
+
+    /// The dates on which self-counting lines were counted inside one month, newest first.
+    static func counted(_ model: BudgetModel, y: Int, m: Int, today: Int) -> [Occurrence] {
+        let a0 = Day.of(y, m, 1)
+        let a1 = min(Day.monthEnd(y, m), today)
+        var out: [Occurrence] = []
+        let all = model.cats.compactMap { $0.pi } + model.rep
+        for pi in all where pi.auto {
+            guard let lo = pi.lo else { continue }
+            var x = nextDate(pi, from: max(a0, lo + 1))
+            var guardCount = 0
+            let end = pi.hi.map { min($0, a1) } ?? a1
+            while x <= end && guardCount < 40 {
+                out.append(Occurrence(name: pi.name, d: x, a: pi.amt))
+                x = nextDate(pi, from: x + 1)
+                guardCount += 1
+            }
+        }
+        return out.sorted { $0.d > $1.d }
+    }
+}
