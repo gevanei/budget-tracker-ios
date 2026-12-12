@@ -118,6 +118,7 @@ struct SetupView: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text).font(Theme.display(20)).foregroundStyle(Theme.ink).textCase(nil).padding(.bottom, 4)
+            .listRowInsets(headerInsets)
     }
 
     private func sectionHeader(_ g: MoneyGroup, total: Double) -> some View {
@@ -130,7 +131,11 @@ struct SetupView: View {
         }
         .textCase(nil)
         .padding(.bottom, 4)
+        .listRowInsets(headerInsets)
     }
+
+    /// Headings line up with the headings above the cards on the other screens.
+    private var headerInsets: EdgeInsets { EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4) }
 
     private func addButton(_ action: @escaping () -> Void) -> some View {
         Button(action: action) {

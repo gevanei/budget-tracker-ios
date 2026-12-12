@@ -130,8 +130,13 @@ struct AddEntryView: View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
         return HStack(spacing: 10) {
             IconBadge(symbol: Icons.symbol(for: name, group: group), group: group, size: 32, filled: picked)
-            Text(name).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
-                .multilineTextAlignment(.leading).lineLimit(2).minimumScaleFactor(0.85)
+            // One line where it fits, a touch smaller if that is what it takes, and two lines only as a last resort.
+            ViewThatFits(in: .horizontal) {
+                Text(name).font(.subheadline.weight(.medium)).lineLimit(1)
+                Text(name).font(.footnote.weight(.medium)).lineLimit(1)
+                Text(name).font(.footnote.weight(.medium)).lineLimit(2).multilineTextAlignment(.leading)
+            }
+            .foregroundStyle(Theme.ink)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 12)
