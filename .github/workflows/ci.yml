@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write   # the last step pushes sample-data screenshots to the ci-shots branch
 
 jobs:
   build-and-test:
@@ -79,6 +79,18 @@ jobs:
           xcrun simctl ui "$UDID" appearance dark
           shot 6-home-dark home none
           sips -Z 1200 shots/*.png >/dev/null
+
+      - name: Publish screenshots and the test summary to the ci-shots branch
+        if: always()
+        run: |
+          mkdir -p out
+          cp -R shots out/ 2>/dev/null || true
+          grep -E "Test Case|Executed|error:|\*\* TEST" xcodebuild.log > out/test-summary.txt || true
+          cd out
+          git init -q -b ci-shots
+          git add -A
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q -m "CI output for $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-shots
 
       - uses: actions/upload-artifact@v4
         if: always()
