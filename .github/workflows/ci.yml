@@ -78,6 +78,8 @@ jobs:
           shot 5-add home add
           xcrun simctl ui "$UDID" appearance dark
           shot 6-home-dark home none
+          shot 7-plan-dark plan none
+          shot 8-activity-dark activity none
           sips -Z 1200 shots/*.png >/dev/null
 
       - name: Publish screenshots and the test summary to the ci-shots branch

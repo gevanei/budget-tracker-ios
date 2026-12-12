@@ -294,6 +294,15 @@ enum Engine {
                          current: current, safe: safe, onTrack: onTrack)
     }
 
+    /// What each group actually came to in one month, without the rollover arithmetic.
+    static func groupActuals(_ model: BudgetModel, y: Int, m: Int, today: Int) -> [MoneyGroup: Double] {
+        let a = Day.of(y, m, 1) - 1
+        let b = Day.monthEnd(y, m)
+        var out: [MoneyGroup: Double] = [:]
+        for c in model.cats { out[c.group, default: 0] += catActual(model, c, a, b, today: today) }
+        return out
+    }
+
     static func comingUp(_ model: BudgetModel, today: Int, count: Int) -> [Upcoming] {
         var list: [Upcoming] = []
         for c in model.cats where c.group == .bills || c.group == .debt {

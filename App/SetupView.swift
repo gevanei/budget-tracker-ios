@@ -14,20 +14,25 @@ struct SetupView: View {
                 } footer: {
                     Text("Usually the 1st of this month. Anything set to count itself is counted from this date on.")
                 }
+                .listRowBackground(Theme.card)
                 ForEach([MoneyGroup.income, .bills]) { g in itemSection(g) }
                 Section {
                     ForEach($store.config.expenses) { $e in
-                        HStack {
+                        HStack(spacing: 12) {
+                            IconBadge(symbol: Icons.symbol(for: e.name, group: .expenses), group: .expenses, size: 30)
                             TextField("Category", text: $e.name)
                             Spacer()
-                            AmountField(value: $e.budget).frame(width: 110)
+                            AmountField(value: $e.budget).frame(width: 96)
                         }
                     }
                     .onDelete { offsets in store.config.expenses.remove(atOffsets: offsets) }
-                    Button("Add another") { store.config.expenses.append(ExpenseCategory(name: "New category")) }
+                    addButton { store.config.expenses.append(ExpenseCategory(name: "New category")) }
                 } header: {
-                    Text("Spending: a monthly budget for each")
+                    sectionHeader(.expenses, total: store.config.expenses.reduce(0) { $0 + $1.budget })
+                } footer: {
+                    Text("A monthly budget for each kind of everyday spending.")
                 }
+                .listRowBackground(Theme.card)
                 ForEach([MoneyGroup.savings, .debt]) { g in itemSection(g) }
                 if let repeating = store.config.repeating, !repeating.isEmpty {
                     Section {
@@ -44,6 +49,7 @@ struct SetupView: View {
                     } footer: {
                         Text("These count themselves on top of the lines above. Swipe to remove one.")
                     }
+                    .listRowBackground(Theme.card)
                 }
                 Section {
                     DatePicker("Balances are as of", selection: dateBinding(\.asof), displayedComponents: .date)
@@ -53,12 +59,14 @@ struct SetupView: View {
                 } footer: {
                     Text("The balance date is the day you typed the savings and debt balances. Money moved after it is added on top.")
                 }
+                .listRowBackground(Theme.card)
                 Section {
                     Button("Load a setup file") { importing = true }
                     Button("Clear everything and start over", role: .destructive) { confirmReset = true }
                 } footer: {
                     Text(store.notice ?? "Everything stays on this iPhone. Nothing is sent anywhere.")
                 }
+                .listRowBackground(Theme.card)
             }
             .navigationTitle("Setup")
             .scrollContentBackground(.hidden)
@@ -99,20 +107,55 @@ struct SetupView: View {
                 NavigationLink {
                     ItemEditor(item: $it, group: g)
                 } label: {
-                    HStack {
-                        Text(it.name.isEmpty ? "Unnamed" : it.name).foregroundStyle(it.amount > 0 ? Color.primary : Color.secondary)
+                    HStack(spacing: 12) {
+                        IconBadge(symbol: Icons.symbol(for: it.name, group: g), group: g, size: 30)
+                        Text(it.name.isEmpty ? "Unnamed" : it.name).foregroundStyle(Theme.ink).lineLimit(1)
                         Spacer()
                         if it.amount > 0 {
-                            Text(Fmt.money(it.amount, cents: it.amount != it.amount.rounded())).monospacedDigit()
-                            if it.freq != "Monthly" { Text(short(it.freq)).font(.caption).foregroundStyle(.secondary) }
+                            Text(Fmt.money(it.amount, cents: it.amount != it.amount.rounded()))
+                                .fontWeight(.semibold).foregroundStyle(Theme.ink).monospacedDigit()
+                            if it.freq != "Monthly" { Text(short(it.freq)).font(.caption).foregroundStyle(Theme.sub) }
+                        } else {
+                            Text("Not used").font(.subheadline).foregroundStyle(Theme.sub)
                         }
                     }
                 }
             }
             .onDelete { offsets in store.config.groups[g.rawValue]?.remove(atOffsets: offsets) }
-            Button("Add another") { store.config.groups[g.rawValue, default: []].append(Item(name: "New \(singular(g))")) }
+            addButton { store.config.groups[g.rawValue, default: []].append(Item(name: "New \(singular(g))")) }
         } header: {
-            Text(g.label)
+            sectionHeader(g, total: store.config.items(g).reduce(0) { $0 + monthly($1) })
+        }
+        .listRowBackground(Theme.card)
+    }
+
+    private func sectionHeader(_ g: MoneyGroup, total: Double) -> some View {
+        HStack(spacing: 8) {
+            Text(g.label).font(Theme.display(18)).foregroundStyle(Theme.ink)
+            Spacer()
+            if total > 0 {
+                Text("\(Fmt.money(total)) a month").font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit()
+            }
+        }
+        .textCase(nil)
+        .padding(.bottom, 4)
+    }
+
+    private func addButton(_ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label("Add another", systemImage: "plus.circle.fill").foregroundStyle(Theme.accent)
+        }
+    }
+
+    /// What a line comes to per month on average, whatever its frequency.
+    private func monthly(_ it: Item) -> Double {
+        switch it.freq {
+        case "Weekly": return it.amount * 52 / 12
+        case "Every 2 weeks": return it.amount * 26 / 12
+        case "Every 3 months": return it.amount / 3
+        case "Every 6 months": return it.amount / 6
+        case "Yearly": return it.amount / 12
+        default: return it.amount
         }
     }
 
@@ -244,6 +287,7 @@ struct ItemEditor: View {
         }
         .scrollContentBackground(.hidden)
         .background(Theme.bg.ignoresSafeArea())
+        .tint(Theme.accent)
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle(item.name.isEmpty ? group.label : item.name)
         .navigationBarTitleDisplayMode(.inline)

@@ -13,7 +13,10 @@ struct AddEntryView: View {
     @State private var account = ""
     @State private var note = ""
     @State private var problem: String?
+    @State private var savedCount = 0
     @FocusState private var amountFocused: Bool
+
+    private let groupOrder: [MoneyGroup] = [.expenses, .bills, .income, .savings, .debt]
 
     private var names: [String] {
         if group == .expenses { return store.config.expenses.map { $0.name }.filter { !$0.isEmpty } }
@@ -25,64 +28,133 @@ struct AddEntryView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text("$").font(Theme.display(32)).foregroundStyle(Theme.sub)
-                        TextField("0.00", text: $amountText)
-                            .keyboardType(.decimalPad)
-                            .font(Theme.display(40))
-                            .foregroundStyle(Theme.ink)
-                            .focused($amountFocused)
-                    }
-                    Picker("Kind", selection: $group) {
-                        ForEach([MoneyGroup.expenses, .bills, .income, .savings, .debt]) { g in Text(g.label).tag(g) }
-                    }
-                    .pickerStyle(.segmented)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], alignment: .leading, spacing: 8) {
-                        ForEach(names, id: \.self) { n in
-                            Button { category = n } label: {
-                                Text(n).font(.subheadline.weight(.semibold)).lineLimit(2).multilineTextAlignment(.center)
-                                    .frame(maxWidth: .infinity, minHeight: 40).padding(.horizontal, 6)
-                                    .background(category == n ? Theme.accent : Theme.bg)
-                                    .foregroundStyle(category == n ? Color.white : Theme.ink)
-                                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
+                VStack(spacing: 18) {
+                    amountField
+                    groupPills
+                    categoryGrid
                     if !category.isEmpty && store.countsItself(category) {
                         Text("\(category) already counts itself on Setup. Logging it here as well would count it twice.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.bad)
+                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    DatePicker("Date", selection: $date, displayedComponents: .date)
-                    Picker("Account", selection: $account) {
-                        ForEach(store.config.accounts, id: \.self) { a in Text(a).tag(a) }
+                    details
+                    if let problem {
+                        Text(problem).font(.footnote.weight(.semibold)).foregroundStyle(Theme.bad)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    TextField("Note (optional)", text: $note).textFieldStyle(.roundedBorder)
-                    if let problem { Text(problem).font(.footnote.weight(.semibold)).foregroundStyle(Theme.bad) }
-                    Button(action: save) {
-                        Text("Save").fontWeight(.bold).frame(maxWidth: .infinity, minHeight: 48)
-                    }
-                    .background(Theme.accent).foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     if editing != nil {
                         Button(role: .destructive) {
                             if let e = editing { store.delete(e) }
                             dismiss()
-                        } label: { Text("Delete this entry").frame(maxWidth: .infinity, minHeight: 44) }
+                        } label: {
+                            Text("Delete this entry").frame(maxWidth: .infinity, minHeight: 44)
+                        }
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 4)
+                .padding(.bottom, 20)
             }
-            .background(Theme.card)
-            .scrollDismissesKeyboard(.immediately)
+            .background(Theme.bg.ignoresSafeArea())
+            .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom) { saveBar }
             .navigationTitle(editing == nil ? "Log a transaction" : "Edit entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
             .onChange(of: group) { _, _ in if !names.contains(category) { category = "" } }
             .onAppear(perform: load)
+            .sensoryFeedback(.success, trigger: savedCount)
+        }
+        .presentationDetents([.large])
+    }
+
+    // MARK: Pieces
+
+    private var amountField: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            Text("$").font(Theme.display(32)).foregroundStyle(Theme.sub)
+            TextField("0", text: $amountText)
+                .keyboardType(.decimalPad)
+                .font(Theme.display(64))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: true, vertical: false)
+                .focused($amountFocused)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+        .contentShape(Rectangle())
+        .onTapGesture { amountFocused = true }
+    }
+
+    private var groupPills: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(groupOrder) { g in
+                    Button { group = g } label: {
+                        Text(g.label).font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 16).frame(height: 36)
+                            .background(group == g ? Theme.deep(g) : Theme.card)
+                            .foregroundStyle(group == g ? Theme.onStatus : Theme.ink)
+                            .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, Theme.margin)
+        }
+        .padding(.horizontal, -Theme.margin)
+    }
+
+    private var categoryGrid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
+            ForEach(names, id: \.self) { n in
+                Button { category = n } label: {
+                    VStack(spacing: 6) {
+                        IconBadge(symbol: Icons.symbol(for: n, group: group), group: group, size: 52, filled: category == n)
+                            .padding(4)
+                            .overlay(Circle().stroke(category == n ? Theme.deep(group) : Color.clear, lineWidth: 2))
+                        Text(n).font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(category == n ? Theme.ink : Theme.sub)
+                            .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.8)
+                            .frame(height: 28, alignment: .top)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
+
+    private var details: some View {
+        Card {
+            DatePicker("Date", selection: $date, displayedComponents: .date).foregroundStyle(Theme.ink)
+            Divider().overlay(Theme.line)
+            HStack {
+                Text("Account").foregroundStyle(Theme.ink)
+                Spacer()
+                Picker("Account", selection: $account) {
+                    ForEach(store.config.accounts, id: \.self) { a in Text(a).tag(a) }
+                }
+                .labelsHidden()
+            }
+            Divider().overlay(Theme.line)
+            TextField("Note (optional)", text: $note).foregroundStyle(Theme.ink).padding(.vertical, 4)
+        }
+    }
+
+    private var saveBar: some View {
+        Button(action: save) {
+            Text("Save").font(.headline).frame(maxWidth: .infinity, minHeight: 52)
+        }
+        .background(Theme.accent)
+        .foregroundStyle(.white)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, Theme.margin)
+        .padding(.vertical, 10)
+        .background(Theme.bg)
+    }
+
+    // MARK: Loading and saving
 
     private func load() {
         account = store.config.accounts.first ?? ""
@@ -110,6 +182,7 @@ struct AddEntryView: View {
         e.note = String(note.trimmingCharacters(in: .whitespaces).prefix(60))
         e.account = account
         store.upsert(e)
+        savedCount += 1
         dismiss()
     }
 }

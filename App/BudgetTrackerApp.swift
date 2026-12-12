@@ -4,6 +4,14 @@ import SwiftUI
 struct BudgetTrackerApp: App {
     @StateObject private var store = Store()
 
+    init() {
+        // Navigation titles use the same serif and ink as the rest of the app.
+        let ink = Theme.ui(light: 0x3F322E, dark: 0xF3EAE2)
+        let bar = UINavigationBar.appearance()
+        bar.largeTitleTextAttributes = [.font: Theme.uiSerif(34), .foregroundColor: ink]
+        bar.titleTextAttributes = [.font: Theme.uiSerif(17, weight: .semibold), .foregroundColor: ink]
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView().environmentObject(store).tint(Theme.accent)
@@ -51,10 +59,8 @@ struct RootView: View {
     }
 
     private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        let mv = store.snapshot.month
-        let status: (text: String, good: Bool)? = store.isSetUp ? (mv.onTrack ? "on track" : "over budget", mv.onTrack) : nil
-        return VStack(spacing: 0) {
-            MonthHeader(status: status, onAdd: { sheet = .add })
+        VStack(spacing: 0) {
+            MonthHeader(onAdd: { sheet = .add })
             content()
         }
         .background(Theme.bg.ignoresSafeArea())

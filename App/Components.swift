@@ -15,66 +15,124 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 10) {
             if let title {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(title).font(Theme.display(18)).foregroundStyle(Theme.ink)
+                    Text(title).font(Theme.display(20)).foregroundStyle(Theme.ink)
                     Spacer()
                     if let trailing { Text(trailing).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit() }
                 }
             }
             content
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
     }
 }
 
 struct Meter: View {
     var value: Double
     var color: Color
+    var height: CGFloat = 6
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Theme.line)
-                Capsule().fill(color).frame(width: geo.size.width * max(0, min(1, value)))
+                Capsule().fill(color).frame(width: geo.size.width * CGFloat(max(0, min(1, value))))
             }
         }
-        .frame(height: 6)
+        .frame(height: height)
     }
 }
 
-struct MeterSpec {
+/// A big serif amount with smaller, quieter cents.
+struct MoneyDisplay: View {
     var value: Double
-    var color: Color
-}
-
-struct InfoRow: View {
-    var name: String
-    var detail: String? = nil
-    var amount: String? = nil
-    var right: String? = nil
-    var rightStrong = false
-    var meter: MeterSpec? = nil
+    var size: CGFloat
+    var color: Color = Theme.ink
+    var centsColor: Color = Theme.sub
+    var showCents = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name).foregroundStyle(Theme.ink)
-                    if let detail { Text(detail).font(.caption).foregroundStyle(Theme.sub) }
-                }
-                Spacer(minLength: 8)
-                if let amount { Text(amount).fontWeight(.bold).foregroundStyle(Theme.ink).monospacedDigit() }
-                if let right {
-                    Text(right).font(.footnote.weight(rightStrong ? .bold : .regular))
-                        .foregroundStyle(rightStrong ? Theme.accent : Theme.sub)
-                        .frame(minWidth: 62, alignment: .trailing)
+        HStack(alignment: .firstTextBaseline, spacing: 1) {
+            Text(showCents ? Fmt.dollars(value) : Fmt.money(value)).font(Theme.display(size)).foregroundStyle(color)
+            if showCents { Text(Fmt.cents(value)).font(Theme.display(size * 0.5)).foregroundStyle(centsColor) }
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+    }
+}
+
+/// An amount at the end of a row.
+struct RowAmount: View {
+    var value: Double
+    var cents = false
+    var prefix = ""
+    var color: Color = Theme.ink
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(prefix + (cents ? Fmt.dollars(value) : Fmt.money(value))).font(.body.weight(.semibold)).foregroundStyle(color)
+            if cents { Text(Fmt.cents(value)).font(.footnote.weight(.medium)).foregroundStyle(Theme.sub) }
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+    }
+}
+
+/// The round coloured badge that starts every row.
+struct IconBadge: View {
+    var symbol: String
+    var group: MoneyGroup
+    var size: CGFloat = 36
+    var filled = false
+
+    var body: some View {
+        ZStack {
+            Circle().fill(filled ? Theme.deep(group) : Theme.color(group).opacity(0.24))
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.42, weight: .semibold))
+                .foregroundStyle(filled ? Theme.onStatus : Theme.deep(group))
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// One line of money: badge, name, a quieter second line, and something at the end.
+struct IconRow<Trailing: View>: View {
+    var symbol: String
+    var group: MoneyGroup
+    var title: String
+    var subtitle: String?
+    var subtitleColor: Color
+    var trailing: Trailing
+
+    init(symbol: String, group: MoneyGroup, title: String, subtitle: String? = nil, subtitleColor: Color = Theme.sub,
+         @ViewBuilder trailing: () -> Trailing) {
+        self.symbol = symbol
+        self.group = group
+        self.title = title
+        self.subtitle = subtitle
+        self.subtitleColor = subtitleColor
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(spacing: 12) {
+            IconBadge(symbol: symbol, group: group)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                if let subtitle, !subtitle.isEmpty {
+                    Text(subtitle).font(.footnote).foregroundStyle(subtitleColor).lineLimit(1)
                 }
             }
-            if let meter { Meter(value: meter.value, color: meter.color) }
+            Spacer(minLength: 8)
+            trailing
         }
-        .padding(.vertical, 8)
+        .frame(minHeight: 52)
+        .contentShape(Rectangle())
     }
 }
 
@@ -86,11 +144,13 @@ struct EmptyNote: View {
 struct Rows<Data: RandomAccessCollection, RowView: View>: View where Data.Element: Identifiable {
     var data: Data
     var empty: String
+    var inset: CGFloat
     var row: (Data.Element) -> RowView
 
-    init(data: Data, empty: String, @ViewBuilder row: @escaping (Data.Element) -> RowView) {
+    init(data: Data, empty: String, inset: CGFloat = 48, @ViewBuilder row: @escaping (Data.Element) -> RowView) {
         self.data = data
         self.empty = empty
+        self.inset = inset
         self.row = row
     }
 
@@ -100,7 +160,7 @@ struct Rows<Data: RandomAccessCollection, RowView: View>: View where Data.Elemen
         } else {
             VStack(spacing: 0) {
                 ForEach(Array(data.enumerated()), id: \.element.id) { index, element in
-                    if index > 0 { Divider().overlay(Theme.line) }
+                    if index > 0 { Divider().overlay(Theme.line).padding(.leading, inset) }
                     row(element)
                 }
             }
@@ -108,30 +168,40 @@ struct Rows<Data: RandomAccessCollection, RowView: View>: View where Data.Elemen
     }
 }
 
-/// Month switcher, status pill and the add button, shown above every tab.
+/// A small rounded label, used for status and for "about $40 a day".
+struct Pill: View {
+    var text: String
+    var fill: Color
+    var ink: Color
+
+    var body: some View {
+        Text(text).font(.footnote.weight(.semibold)).lineLimit(1)
+            .padding(.horizontal, 12).padding(.vertical, 7)
+            .background(fill).foregroundStyle(ink).clipShape(Capsule())
+    }
+}
+
+/// Month switcher and the add button, shown above the three money tabs.
 struct MonthHeader: View {
     @EnvironmentObject var store: Store
-    var status: (text: String, good: Bool)?
     var onAdd: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
-            Button { store.stepMonth(-1) } label: { Image(systemName: "chevron.left").frame(width: 36, height: 36) }
+            Button { store.stepMonth(-1) } label: { Image(systemName: "chevron.left").font(.subheadline.weight(.semibold)).frame(width: 36, height: 36) }
                 .background(Theme.card).clipShape(Circle()).accessibilityLabel("Previous month")
             Text("\(Fmt.months[store.month - 1]) \(String(store.year))")
-                .font(Theme.display(22)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
-            Button { store.stepMonth(1) } label: { Image(systemName: "chevron.right").frame(width: 36, height: 36) }
+                .font(Theme.display(24)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                .padding(.horizontal, 4)
+            Button { store.stepMonth(1) } label: { Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).frame(width: 36, height: 36) }
                 .background(Theme.card).clipShape(Circle()).accessibilityLabel("Next month")
             Spacer(minLength: 4)
-            if let status {
-                Text(status.text).font(.caption2.weight(.bold)).padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(status.good ? Theme.good : Theme.bad).foregroundStyle(Theme.onStatus).clipShape(Capsule())
-            }
-            Button(action: onAdd) { Image(systemName: "plus").font(.headline).frame(width: 40, height: 40) }
+            Button(action: onAdd) { Image(systemName: "plus").font(.headline).frame(width: 44, height: 44) }
                 .background(Theme.accent).foregroundStyle(.white).clipShape(Circle()).accessibilityLabel("Log a transaction")
         }
         .foregroundStyle(Theme.ink)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Theme.margin)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
     }
 }

@@ -74,6 +74,31 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(sumCounted, net, accuracy: 0.006)
     }
 
+    func testGroupActualsMatchTheMonthView() throws {
+        for name in ["sample", "mixed_dec", "mixed_jan", "mixed_mar"] {
+            let f = try load(name)
+            let today = try XCTUnwrap(Day.parse(f.check.today))
+            let rows = f.rows.compactMap { r in Day.parse(r.d).map { Row(d: $0, c: r.c, a: r.a) } }
+            let model = Engine.buildModel(f.config, rows: rows, year: f.check.year)
+            let mv = Engine.monthView(model, y: f.check.year, m: f.check.month, today: today)
+            let quick = Engine.groupActuals(model, y: f.check.year, m: f.check.month, today: today)
+            for g in MoneyGroup.allCases {
+                XCTAssertEqual(quick[g] ?? 0, mv.actual[g] ?? 0, accuracy: 0.0001, "\(name): \(g.rawValue)")
+            }
+        }
+    }
+
+    func testMoneyFormatting() {
+        XCTAssertEqual(Fmt.money(1116.95), "$1,117")
+        XCTAssertEqual(Fmt.money(1116.95, cents: true), "$1,116.95")
+        XCTAssertEqual(Fmt.dollars(69.18), "$69")
+        XCTAssertEqual(Fmt.cents(69.18), ".18")
+        XCTAssertEqual(Fmt.cents(30), ".00")
+        XCTAssertEqual(Fmt.money(-250), "-$250")
+        XCTAssertEqual(Fmt.money(-12.5, cents: true), "-$12.50")
+        XCTAssertEqual(Fmt.money(0.999, cents: true), "$1.00")
+    }
+
     func testSetupFileRoundTrips() throws {
         let f = try load("sample")
         let data = try JSONEncoder().encode(f.config)

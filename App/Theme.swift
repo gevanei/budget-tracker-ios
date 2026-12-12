@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: UInt32) {
@@ -7,11 +8,7 @@ extension Color {
 
     /// A colour that follows light and dark mode.
     init(light: UInt32, dark: UInt32) {
-        self.init(uiColor: UIColor { trait in
-            let hex = trait.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
-                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-        })
+        self.init(uiColor: Theme.ui(light: light, dark: dark))
     }
 }
 
@@ -26,9 +23,26 @@ enum Theme {
     static let good = Color(light: 0x4E8468, dark: 0x8CC5A3)
     static let bad = Color(light: 0xC9463D, dark: 0xF08A7E)
     static let onStatus = Color(light: 0xFFFFFF, dark: 0x1D1715)
-    static let gold = Color(hex: 0xF3C969)
     static let left = Color(hex: 0x6FBDB6)
 
+    // The one dark block on each screen that holds the big number.
+    static let hero = Color(light: 0x3F322E, dark: 0x3A2C27)
+    static let heroStroke = Color(light: 0x3F322E, dark: 0x8A5446)
+    static let onHero = Color(hex: 0xF7EFE6)
+
+    static let margin: CGFloat = 20
+    static let gap: CGFloat = 14
+    static let radius: CGFloat = 22
+
+    static func ui(light: UInt32, dark: UInt32) -> UIColor {
+        UIColor { trait in
+            let hex = trait.userInterfaceStyle == .dark ? dark : light
+            return UIColor(red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                           blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+        }
+    }
+
+    /// Soft group colour, for fills and chart marks.
     static func color(_ g: MoneyGroup) -> Color {
         switch g {
         case .income: return Color(hex: 0x7FB093)
@@ -39,18 +53,108 @@ enum Theme {
         }
     }
 
+    /// Stronger group colour, for symbols and text. In dark mode the soft colour already reads well.
+    static func deep(_ g: MoneyGroup) -> Color {
+        switch g {
+        case .income: return Color(light: 0x4E8468, dark: 0x8CC5A3)
+        case .bills: return Color(light: 0x4A77A8, dark: 0x9DBDE0)
+        case .expenses: return Color(light: 0xB0604F, dark: 0xECA394)
+        case .savings: return Color(light: 0x9C7220, dark: 0xEBC578)
+        case .debt: return Color(light: 0x6F58A8, dark: 0xBCAAE3)
+        }
+    }
+
     static func display(_ size: CGFloat) -> Font { .system(size: size, weight: .bold, design: .serif) }
+
+    static func uiSerif(_ size: CGFloat, weight: UIFont.Weight = .bold) -> UIFont {
+        let base = UIFont.systemFont(ofSize: size, weight: weight)
+        if let descriptor = base.fontDescriptor.withDesign(.serif) { return UIFont(descriptor: descriptor, size: size) }
+        return base
+    }
+}
+
+/// SF Symbols for the usual budget lines, with a safe fallback for anything else.
+enum Icons {
+    private static let exact: [String: String] = [
+        "groceries": "cart.fill", "dining out": "fork.knife", "gas & transport": "fuelpump.fill", "shopping": "bag.fill",
+        "personal care": "sparkles", "entertainment": "ticket.fill", "household": "sofa.fill",
+        "health & medical": "cross.case.fill", "pets": "pawprint.fill", "gifts": "gift.fill", "travel": "airplane",
+        "education": "graduationcap.fill", "kids": "teddybear.fill", "miscellaneous": "tag.fill",
+        "rent / mortgage": "house.fill", "electricity": "bolt.fill", "water & trash": "drop.fill", "internet": "wifi",
+        "phone": "iphone", "car insurance": "car.fill", "renters insurance": "key.fill",
+        "health insurance": "heart.text.square.fill", "subscriptions": "play.rectangle.fill", "gym": "dumbbell.fill",
+        "childcare": "figure.and.child.holdinghands", "other bills": "doc.text.fill", "side hustle": "briefcase.fill",
+        "bonus": "star.fill", "interest & dividends": "chart.line.uptrend.xyaxis", "other income": "banknote.fill",
+        "emergency fund": "lifepreserver.fill", "vacation fund": "airplane", "retirement / investing": "chart.line.uptrend.xyaxis",
+        "new car fund": "car.fill", "holiday fund": "gift.fill", "home down payment": "house.fill",
+        "student loan": "graduationcap.fill", "car loan": "car.fill", "personal loan": "building.columns.fill",
+        "other debt": "creditcard.fill",
+    ]
+
+    private static let keywords: [(String, String)] = [
+        ("paycheck", "banknote.fill"), ("salary", "banknote.fill"), ("pay", "banknote.fill"), ("rent", "house.fill"),
+        ("mortgage", "house.fill"), ("insurance", "shield.fill"), ("loan", "building.columns.fill"),
+        ("card", "creditcard.fill"), ("invest", "chart.line.uptrend.xyaxis"), ("retire", "chart.line.uptrend.xyaxis"),
+        ("vacation", "airplane"), ("travel", "airplane"), ("car", "car.fill"), ("gas", "fuelpump.fill"),
+        ("food", "fork.knife"), ("grocer", "cart.fill"), ("electric", "bolt.fill"), ("water", "drop.fill"),
+        ("phone", "iphone"), ("internet", "wifi"), ("gym", "dumbbell.fill"), ("pet", "pawprint.fill"),
+        ("gift", "gift.fill"), ("kid", "teddybear.fill"), ("school", "graduationcap.fill"), ("fund", "target"),
+    ]
+
+    static func group(_ g: MoneyGroup) -> String {
+        switch g {
+        case .income: return "arrow.down.left"
+        case .bills: return "doc.text.fill"
+        case .expenses: return "bag.fill"
+        case .savings: return "target"
+        case .debt: return "creditcard.fill"
+        }
+    }
+
+    static func symbol(for name: String, group: MoneyGroup) -> String {
+        let key = name.lowercased().trimmingCharacters(in: .whitespaces)
+        var candidate = exact[key]
+        if candidate == nil {
+            for (word, symbol) in keywords where key.contains(word) {
+                candidate = symbol
+                break
+            }
+        }
+        if let candidate, UIImage(systemName: candidate) != nil { return candidate }
+        switch group {
+        case .income: return "banknote.fill"
+        case .bills: return "doc.text.fill"
+        case .expenses: return "tag.fill"
+        case .savings: return "target"
+        case .debt: return "creditcard.fill"
+        }
+    }
 }
 
 enum Fmt {
-    static func money(_ v: Double, cents: Bool = false) -> String {
+    private static func grouped(_ whole: Double) -> String {
         let f = NumberFormatter()
-        f.numberStyle = .currency
-        f.currencyCode = "USD"
+        f.numberStyle = .decimal
         f.locale = Locale(identifier: "en_US")
-        f.minimumFractionDigits = cents ? 2 : 0
-        f.maximumFractionDigits = cents ? 2 : 0
-        return f.string(from: NSNumber(value: v)) ?? "$0"
+        f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: whole)) ?? "0"
+    }
+
+    static func money(_ v: Double, cents: Bool = false) -> String {
+        cents ? dollars(v) + self.cents(v) : (v < -0.5 ? "-$" : "$") + grouped(abs(v).rounded())
+    }
+
+    /// The whole-dollar part, such as "$1,116" for 1116.95.
+    static func dollars(_ v: Double) -> String {
+        let r = (abs(v) * 100).rounded() / 100
+        return (v < -0.005 ? "-$" : "$") + grouped(r.rounded(.down))
+    }
+
+    /// The cents part, such as ".95" for 1116.95.
+    static func cents(_ v: Double) -> String {
+        let r = (abs(v) * 100).rounded() / 100
+        let c = Int(((r - r.rounded(.down)) * 100).rounded())
+        return String(format: ".%02d", min(99, max(0, c)))
     }
 
     static let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
@@ -61,13 +165,24 @@ enum Fmt {
         if diff == 0 { return "today" }
         if diff == 1 { return "tomorrow" }
         if diff == -1 { return "yesterday" }
-        if diff > 1 && diff <= 6 {
-            let f = DateFormatter()
-            f.dateFormat = "EEE"
-            return f.string(from: Day.date(day))
-        }
+        if diff > 1 && diff <= 6 { return weekday(day, style: "EEEE") }
         let t = Day.ymd(day)
         return "\(months[t.m - 1].prefix(3)) \(t.d)"
+    }
+
+    /// Heading for a day in the activity list: "Today", "Yesterday" or "Wed, Dec 10".
+    static func dayHeader(_ day: Int, today: Int) -> String {
+        if day == today { return "Today" }
+        if day == today - 1 { return "Yesterday" }
+        let t = Day.ymd(day)
+        return "\(weekday(day, style: "EEE")), \(months[t.m - 1].prefix(3)) \(t.d)"
+    }
+
+    private static func weekday(_ day: Int, style: String) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.dateFormat = style
+        return f.string(from: Day.date(day))
     }
 
     static func percent(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
