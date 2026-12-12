@@ -48,9 +48,15 @@ struct YearView: View {
         var rows: [MonthRow] = []
         for m in 1...12 {
             let actual = Engine.groupActuals(s.model, y: store.year, m: m, today: s.today)
-            let out = (actual[.bills] ?? 0) + (actual[.expenses] ?? 0) + (actual[.savings] ?? 0) + (actual[.debt] ?? 0)
-            let future = store.year > t.y || (store.year == t.y && m > t.m)
-            rows.append(MonthRow(m: m, income: actual[.income] ?? 0, out: out, groups: actual, future: future))
+            let bills: Double = actual[.bills] ?? 0
+            let spending: Double = actual[.expenses] ?? 0
+            let savings: Double = actual[.savings] ?? 0
+            let debt: Double = actual[.debt] ?? 0
+            let income: Double = actual[.income] ?? 0
+            let out: Double = bills + spending + savings + debt
+            let laterYear: Bool = store.year > t.y
+            let laterMonth: Bool = store.year == t.y && m > t.m
+            rows.append(MonthRow(m: m, income: income, out: out, groups: actual, future: laterYear || laterMonth))
         }
         return rows
     }
