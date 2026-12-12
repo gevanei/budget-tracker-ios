@@ -25,6 +25,7 @@ enum Theme {
     static let accent = Color(light: 0xBF6B5A, dark: 0xDD8A76)
     static let good = Color(light: 0x4E8468, dark: 0x8CC5A3)
     static let bad = Color(light: 0xC9463D, dark: 0xF08A7E)
+    static let onStatus = Color(light: 0xFFFFFF, dark: 0x1D1715)
     static let gold = Color(hex: 0xF3C969)
     static let left = Color(hex: 0x6FBDB6)
 

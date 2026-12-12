@@ -125,7 +125,7 @@ struct MonthHeader: View {
             Spacer(minLength: 4)
             if let status {
                 Text(status.text).font(.caption2.weight(.bold)).padding(.horizontal, 10).padding(.vertical, 5)
-                    .background(status.good ? Theme.good : Theme.bad).foregroundStyle(.white).clipShape(Capsule())
+                    .background(status.good ? Theme.good : Theme.bad).foregroundStyle(Theme.onStatus).clipShape(Capsule())
             }
             Button(action: onAdd) { Image(systemName: "plus").font(.headline).frame(width: 40, height: 40) }
                 .background(Theme.accent).foregroundStyle(.white).clipShape(Circle()).accessibilityLabel("Log a transaction")

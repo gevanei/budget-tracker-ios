@@ -61,6 +61,8 @@ struct SetupView: View {
                 }
             }
             .navigationTitle("Setup")
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg.ignoresSafeArea())
             .scrollDismissesKeyboard(.immediately)
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
@@ -240,6 +242,8 @@ struct ItemEditor: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.bg.ignoresSafeArea())
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle(item.name.isEmpty ? group.label : item.name)
         .navigationBarTitleDisplayMode(.inline)
