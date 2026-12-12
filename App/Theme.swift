@@ -92,6 +92,9 @@ enum Icons {
     ]
 
     private static let keywords: [(String, String)] = [
+        ("stream", "play.rectangle.fill"), ("video", "play.rectangle.fill"), ("tv", "play.rectangle.fill"),
+        ("music", "music.note"), ("cloud", "icloud.fill"), ("storage", "externaldrive.fill"), ("member", "person.crop.circle.fill"),
+        ("news", "newspaper.fill"), ("game", "gamecontroller.fill"), ("app", "app.fill"),
         ("paycheck", "banknote.fill"), ("salary", "banknote.fill"), ("pay", "banknote.fill"), ("rent", "house.fill"),
         ("mortgage", "house.fill"), ("insurance", "shield.fill"), ("loan", "building.columns.fill"),
         ("card", "creditcard.fill"), ("invest", "chart.line.uptrend.xyaxis"), ("retire", "chart.line.uptrend.xyaxis"),

@@ -1,0 +1,52 @@
+# Budget Tracker for iPhone: notes for Claude Code
+
+A SwiftUI budgeting app (iOS 17+, iPhone only, portrait). It is the phone companion to an Excel budget
+tracker and uses the same arithmetic, but keeps its own data on the phone. Nothing is sent anywhere.
+
+## The developer has no Mac
+- They work on **Windows**. Nothing here can be compiled locally. GitHub Actions is the compiler.
+- After every push, `.github/workflows/ci.yml` runs two jobs:
+  - `compile` (about 4 minutes): builds for a generic iPhone and force-pushes the result to the
+    **`ci-errors`** branch as `errors.txt` (`git fetch origin ci-errors && git show FETCH_HEAD:errors.txt`).
+  - `build-and-test` (about 20 minutes): runs the unit tests in a simulator, takes screenshots of every
+    screen with made-up sample data, and force-pushes them to the **`ci-shots`** branch
+    (`shots/*.png` and `test-summary.txt`). Look at the screenshots after any visual change.
+- Never commit an `.xcodeproj`. Project settings live in `project.yml` (XcodeGen) and `Config/App.xcconfig`.
+  New Swift files under `App/` or `Tests/` are picked up automatically.
+- Never commit `.p12`, `.p8`, `.mobileprovision` or anything from a `signing/` folder.
+- A commit message containing `[skip ci]` skips the build; use it for documentation-only commits.
+- The Swift type checker times out on long arithmetic with `??` and optionals in one expression. Split
+  such expressions into typed `let`s.
+
+## TestFlight
+- `.github/workflows/testflight.yml` is started by hand (Actions tab, or
+  `gh workflow run testflight.yml`). It signs with the account's Apple Distribution certificate and the
+  "Budget Tracker App Store" profile, then uploads. Build number is `<run number>.<attempt>`.
+- Six repository secrets are already set (see README). `scripts/setup-secrets.sh` sets them again if needed.
+- App record: "Budget Tracker: Left to Spend", bundle ID `com.gavany.budgettracker`, team `6U8YL8LQ8B`.
+  An "Internal" TestFlight group with automatic distribution delivers every build to the owner.
+
+## Layout (all app files are flat in `App/`)
+- Pure logic, Foundation only, unit tested:
+  - `Engine.swift`: day-number calendar (`Day`), repeating-line arithmetic (`prepItem`, `k`, `occ`,
+    `nextDate`, `dates`), month totals (`monthView`, `groupActuals`), `due` (bills checklist), balances.
+    It mirrors the spreadsheet's hidden Calc tab; the tests check it against totals the spreadsheet produced.
+  - `Payoff.swift`: debt payoff simulator (same logic as the spreadsheet's).
+  - `BankImport.swift`: CSV reading, column detection, description cleaning, merchant rules.
+  - `Models.swift`: `Config` (the Setup), `Item`, `ExpenseCategory`, `Repeating`, `ImportRule`, `Entry`.
+    Decoding is forgiving: every new field must be optional or have a default, so older saved files load.
+- `Store.swift`: the one `ObservableObject`. Saves `budget.json` in Application Support on every change.
+- Screens: `HomeView`, `ActivityView`, `PlanView`, `ToolsView` (hub for `BillsView`, `SubscriptionsView`,
+  `PayoffView`, `YearView`, `ImportView`, `BalanceCheckView`), `SetupView`, `AddEntryView`.
+- `Theme.swift` (palette, `Icons`, `Fmt`) and `Components.swift` (`Card`, `HeroCard`, `IconRow`, `Screen`…).
+
+## Conventions that matter here
+- **Money signs.** An `Entry` amount is positive when it is money in to an income line or money out to any
+  other line. A refund is negative. A line that "counts itself" on Setup must not also be logged.
+- **Design.** Cream canvas, white cards, espresso ink, terracotta accent, serif for headings and big
+  numbers. One dark hero block per screen holds the one big number. Keep it calm: the owner called a busier
+  dashboard overwhelming. Every row starts with a round `IconBadge`. Overspend is terracotta text, not red.
+- Only SwiftUI, Swift Charts and SF Symbols. No third-party packages, custom fonts or image assets.
+- `Tests/Fixtures` holds made-up budgets only. **No real financial data belongs in this repository.**
+- Debug-only launch environment used by the CI screenshots: `BT_DEMO` (sample file), `BT_TAB`,
+  `BT_SHEET=add`, `BT_TOOL` (bills, subs, payoff, year, import, balance), `BT_IMPORT` (a CSV path).

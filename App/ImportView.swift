@@ -241,7 +241,7 @@ struct ImportView: View {
         case .add: return line.logged < 0 ? "refund" : "ready"
         case .needsCategory: return "needs a category"
         case .skipped: return "left out"
-        case .onSetup: return "already counts itself on Setup"
+        case .onSetup: return "counts itself already"
         case .alreadyThere: return "already logged"
         }
     }
@@ -258,7 +258,8 @@ struct ImportView: View {
                 IconBadge(symbol: needs ? "questionmark" : "minus", group: needs ? .expenses : .bills)
             }
             VStack(alignment: .leading, spacing: 5) {
-                Text(line.row.description).font(.body.weight(.medium)).foregroundStyle(dimmed ? Theme.sub : Theme.ink).lineLimit(1)
+                Text(line.row.description).font(.body.weight(.medium)).foregroundStyle(dimmed ? Theme.sub : Theme.ink)
+                    .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Text("\(Fmt.shortDate(line.row.day ?? 0)) · \(statusText(line))").font(.footnote)
                     .foregroundStyle(needs ? Theme.accent : Theme.sub).lineLimit(1)
                 Menu {
