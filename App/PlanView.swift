@@ -54,12 +54,12 @@ struct PlanView: View {
                 }
                 .chartLegend(.hidden)
                 .frame(height: 196)
+                // The same figure as the Home hero, cents included, so the two tabs never seem to disagree.
                 VStack(spacing: 2) {
-                    Text(Fmt.money(mv.left)).font(Theme.display(30)).foregroundStyle(mv.left < 0 ? Theme.bad : Theme.ink)
-                        .monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+                    MoneyDisplay(value: mv.left, size: 28, color: mv.left < 0 ? Theme.accent : Theme.ink)
                     Text("left to spend").font(.footnote).foregroundStyle(Theme.sub)
                 }
-                .frame(width: 120)
+                .frame(width: 126)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 6)
@@ -83,14 +83,7 @@ struct PlanView: View {
         let lines = mv.lines.filter { $0.group == g && ($0.plan > 0 || $0.actual > 0) }
         let actual = mv.actual[g] ?? 0
         let plan = mv.plan[g] ?? 0
-        return Card {
-            HStack(spacing: 12) {
-                IconBadge(symbol: Icons.group(g), group: g, size: 36, filled: true)
-                Text(g.label).font(Theme.display(20)).foregroundStyle(Theme.ink)
-                Spacer()
-                Text("\(Fmt.money(actual)) / \(Fmt.money(plan))").font(.footnote.weight(.semibold))
-                    .foregroundStyle(Theme.sub).monospacedDigit()
-            }
+        return Card(title: g.label, trailing: "\(Fmt.money(actual)) of \(Fmt.money(plan))") {
             Meter(value: plan > 0 ? actual / plan : 0, color: Theme.color(g), height: 6)
                 .padding(.bottom, 2)
             Rows(data: lines, empty: "Nothing set up here") { l in lineRow(l) }

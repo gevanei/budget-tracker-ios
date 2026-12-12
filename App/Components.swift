@@ -13,19 +13,29 @@ struct Card<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let title {
-                HStack(alignment: .firstTextBaseline) {
-                    Text(title).font(Theme.display(20)).foregroundStyle(Theme.ink)
-                    Spacer()
-                    if let trailing { Text(trailing).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit() }
-                }
-            }
-            content
+            if let title { SectionTitle(title: title, trailing: trailing) }
+            VStack(alignment: .leading, spacing: 10) { content }
+                .padding(18)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
         }
-        .padding(18)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+    }
+}
+
+/// A heading that sits on the cream above its card, so the white boxes hold rows and nothing else.
+struct SectionTitle: View {
+    var title: String
+    var trailing: String?
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(Theme.display(20)).foregroundStyle(Theme.ink)
+            Spacer()
+            if let trailing { Text(trailing).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit() }
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 6)
     }
 }
 
@@ -284,7 +294,25 @@ struct Stepper2: View {
     }
 }
 
-/// A small card with a label and one figure.
+/// Two figures side by side in one card.
+struct StatPair: View {
+    var left: StatCard
+    var right: StatCard
+
+    var body: some View {
+        HStack(spacing: 14) {
+            left
+            Rectangle().fill(Theme.line).frame(width: 1, height: 36)
+            right
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.radius, style: .continuous))
+    }
+}
+
+/// A label and one figure. Shown in pairs inside a `StatPair`.
 struct StatCard: View {
     var label: String
     var value: String
@@ -301,9 +329,6 @@ struct StatCard: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 }

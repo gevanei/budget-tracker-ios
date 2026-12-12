@@ -26,8 +26,8 @@ enum Theme {
     static let left = Color(hex: 0x6FBDB6)
 
     // The one dark block on each screen that holds the big number.
-    static let hero = Color(light: 0x3F322E, dark: 0x3A2C27)
-    static let heroStroke = Color(light: 0x3F322E, dark: 0x8A5446)
+    static let hero = Color(light: 0x3F322E, dark: 0x5A3D32)
+    static let heroStroke = Color(light: 0x3F322E, dark: 0x7A5244)
     static let onHero = Color(hex: 0xF7EFE6)
 
     static let margin: CGFloat = 20

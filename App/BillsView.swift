@@ -15,10 +15,8 @@ struct BillsView: View {
             Stepper2(label: "\(Fmt.months[store.month - 1]) \(String(store.year))",
                      back: { selected = nil; store.stepMonth(-1) }, forward: { selected = nil; store.stepMonth(1) })
             calendar(all, today: s.today)
-            HStack(spacing: Theme.gap) {
-                StatCard(label: "Paid so far", value: Fmt.money(paid), symbol: "checkmark", group: .income)
-                StatCard(label: "Still to pay", value: Fmt.money(unpaid), symbol: "hourglass", group: .bills)
-            }
+            StatPair(left: StatCard(label: "Paid so far", value: Fmt.money(paid), symbol: "checkmark", group: .income),
+                     right: StatCard(label: "Still to pay", value: Fmt.money(unpaid), symbol: "hourglass", group: .bills))
             Card(title: selected.map { Fmt.dayHeader($0, today: s.today) } ?? "Bills and debt payments") {
                 Rows(data: shown, empty: selected == nil ? "No bills or debts set up yet" : "Nothing on this day") { d in
                     dueRow(d, today: s.today)

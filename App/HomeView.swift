@@ -68,19 +68,17 @@ struct HomeView: View {
             .frame(height: 8)
             .padding(.top, 4)
             .accessibilityLabel("Where this month's money has gone")
-            HStack(alignment: .top, spacing: 6) {
+            // Only a key for the bar. The figures themselves are on the Plan tab.
+            HStack(spacing: 12) {
                 ForEach(ps) { p in
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 4) {
-                            Circle().fill(p.color).frame(width: 6, height: 6)
-                            Text(p.label).font(.caption2).foregroundStyle(Theme.onHero.opacity(0.65))
-                                .lineLimit(1).minimumScaleFactor(0.75)
-                        }
-                        Text(Fmt.money(p.value)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.onHero).monospacedDigit()
+                    HStack(spacing: 4) {
+                        Circle().fill(p.color).frame(width: 6, height: 6)
+                        Text(p.label).font(.caption2).foregroundStyle(Theme.onHero.opacity(0.65)).lineLimit(1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                Spacer(minLength: 0)
             }
+            .minimumScaleFactor(0.8)
             HStack(spacing: 8) {
                 if let safe = mv.safe, safe > 0 {
                     Pill(text: "About \(Fmt.money(safe)) a day", fill: Theme.left.opacity(0.25), ink: Color(hex: 0xA6E3DC))
@@ -110,26 +108,9 @@ struct HomeView: View {
     // MARK: In and out
 
     private func inAndOut(_ s: Snapshot) -> some View {
-        HStack(spacing: Theme.gap) {
-            flowCard(label: "In so far", value: s.month.actual[.income] ?? 0, symbol: "arrow.down.left", group: .income)
-            flowCard(label: "Out so far", value: s.month.out, symbol: "arrow.up.right", group: .expenses)
-        }
-    }
-
-    private func flowCard(label: String, value: Double, symbol: String, group: MoneyGroup) -> some View {
-        HStack(spacing: 10) {
-            IconBadge(symbol: symbol, group: group, size: 34)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(label).font(.caption).foregroundStyle(Theme.sub)
-                Text(Fmt.money(value)).font(Theme.display(20)).foregroundStyle(Theme.ink).monospacedDigit()
-                    .lineLimit(1).minimumScaleFactor(0.7)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        let income: Double = s.month.actual[.income] ?? 0
+        return StatPair(left: StatCard(label: "In so far", value: Fmt.money(income), symbol: "arrow.down.left", group: .income),
+                        right: StatCard(label: "Out so far", value: Fmt.money(s.month.out), symbol: "arrow.up.right", group: .expenses))
     }
 
     // MARK: Coming up
@@ -154,14 +135,8 @@ struct HomeView: View {
         let planned = mv.plan[.expenses] ?? 0
         let spent = mv.actual[.expenses] ?? 0
         return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Top spending").font(Theme.display(20)).foregroundStyle(Theme.ink)
-                Spacer()
-                Text(planned > 0 ? "\(Fmt.money(spent)) of \(Fmt.money(planned))" : Fmt.money(spent))
-                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit()
-            }
-            .padding(.horizontal, 4)
-            .padding(.top, 6)
+            SectionTitle(title: "Top spending",
+                         trailing: planned > 0 ? "\(Fmt.money(spent)) of \(Fmt.money(planned))" : Fmt.money(spent))
             if top.isEmpty {
                 Card { EmptyNote(text: "Nothing logged yet. Tap + to add your first one.") }
             } else {

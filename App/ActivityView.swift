@@ -110,7 +110,7 @@ struct ActivityView: View {
 
     private func dayCard(_ g: DayGroup, _ s: Snapshot) -> some View {
         let out = g.entries.reduce(0.0) { $0 + (store.group(of: $1.category) == .income ? 0 : $1.amount) }
-        return Card {
+        return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(Fmt.dayHeader(g.day, today: s.today)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub)
                 Spacer()
@@ -118,8 +118,12 @@ struct ActivityView: View {
                     Text(Fmt.money(out, cents: true)).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit()
                 }
             }
-            Rows(data: g.entries, empty: "") { e in
-                Button { onEdit(e) } label: { entryRow(e, s) }.buttonStyle(.plain)
+            .padding(.horizontal, 4)
+            .padding(.top, 4)
+            Card {
+                Rows(data: g.entries, empty: "") { e in
+                    Button { onEdit(e) } label: { entryRow(e, s) }.buttonStyle(.plain)
+                }
             }
         }
     }
