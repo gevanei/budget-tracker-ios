@@ -205,3 +205,86 @@ struct MonthHeader: View {
         .padding(.bottom, 10)
     }
 }
+
+/// The frame every Tools screen sits in: a scrolling column of cards on the cream background.
+struct Screen<Content: View>: View {
+    var content: Content
+
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Theme.gap) { content }
+                .padding(.horizontal, Theme.margin)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
+        }
+        .background(Theme.bg.ignoresSafeArea())
+    }
+}
+
+/// A dark block for a screen's headline figure.
+struct HeroCard<Content: View>: View {
+    var content: Content
+
+    init(@ViewBuilder content: () -> Content) { self.content = content() }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) { content }
+            .padding(22)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.hero)
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(Theme.heroStroke, lineWidth: 1))
+    }
+}
+
+struct Overline: View {
+    var text: String
+    var body: some View {
+        Text(text).font(.caption.weight(.semibold)).kerning(0.8).foregroundStyle(Theme.onHero.opacity(0.6))
+    }
+}
+
+/// Previous and next arrows around a label, for moving between months or years.
+struct Stepper2: View {
+    var label: String
+    var back: () -> Void
+    var forward: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(action: back) { Image(systemName: "chevron.left").font(.subheadline.weight(.semibold)).frame(width: 36, height: 36) }
+                .background(Theme.card).clipShape(Circle()).accessibilityLabel("Previous")
+            Text(label).font(Theme.display(22)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+            Button(action: forward) { Image(systemName: "chevron.right").font(.subheadline.weight(.semibold)).frame(width: 36, height: 36) }
+                .background(Theme.card).clipShape(Circle()).accessibilityLabel("Next")
+        }
+        .foregroundStyle(Theme.ink)
+    }
+}
+
+/// A small card with a label and one figure.
+struct StatCard: View {
+    var label: String
+    var value: String
+    var symbol: String
+    var group: MoneyGroup
+
+    var body: some View {
+        HStack(spacing: 10) {
+            IconBadge(symbol: symbol, group: group, size: 34)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(label).font(.caption).foregroundStyle(Theme.sub).lineLimit(1)
+                Text(value).font(Theme.display(20)).foregroundStyle(Theme.ink).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.6)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+}

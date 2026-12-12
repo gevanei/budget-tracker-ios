@@ -34,23 +34,6 @@ struct SetupView: View {
                 }
                 .listRowBackground(Theme.card)
                 ForEach([MoneyGroup.savings, .debt]) { g in itemSection(g) }
-                if let repeating = store.config.repeating, !repeating.isEmpty {
-                    Section {
-                        ForEach(Array(repeating.enumerated()), id: \.offset) { _, r in
-                            HStack {
-                                Text(r.category)
-                                Spacer()
-                                Text("\(Fmt.money(r.amount, cents: true)) · \(r.freq)").foregroundStyle(.secondary)
-                            }
-                        }
-                        .onDelete { offsets in store.config.repeating?.remove(atOffsets: offsets) }
-                    } header: {
-                        Text("Repeating charges")
-                    } footer: {
-                        Text("These count themselves on top of the lines above. Swipe to remove one.")
-                    }
-                    .listRowBackground(Theme.card)
-                }
                 Section {
                     DatePicker("Balances are as of", selection: dateBinding(\.asof), displayedComponents: .date)
                     Toggle("Roll unspent money into next month", isOn: $store.config.rollover)

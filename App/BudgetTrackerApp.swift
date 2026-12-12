@@ -41,6 +41,7 @@ struct RootView: View {
             page { HomeView() }.tabItem { Label("Home", systemImage: "house") }.tag("home")
             page { ActivityView(onEdit: { sheet = .edit($0) }) }.tabItem { Label("Activity", systemImage: "list.bullet") }.tag("activity")
             page { PlanView() }.tabItem { Label("Plan", systemImage: "chart.bar") }.tag("plan")
+            ToolsView().tabItem { Label("Tools", systemImage: "square.grid.2x2") }.tag("tools")
             SetupView().tabItem { Label("Setup", systemImage: "slider.horizontal.3") }.tag("setup")
         }
         #if DEBUG

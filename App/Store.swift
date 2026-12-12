@@ -109,6 +109,39 @@ final class Store: ObservableObject {
         year = y
     }
 
+    func stepYear(_ by: Int) { year += by }
+
+    func addEntries(_ new: [Entry]) {
+        if !new.isEmpty { entries.append(contentsOf: new) }
+    }
+
+    /// Category names by group, in the order Setup lists them.
+    func names(_ g: MoneyGroup) -> [String] {
+        if g == .expenses { return config.expenses.map { $0.name }.filter { !$0.isEmpty } }
+        return config.items(g).map { $0.name }.filter { !$0.isEmpty }
+    }
+
+    /// Remembers that a merchant belongs to a category, newest first so it wins over older rules.
+    func learn(key: String, category: String) {
+        let trimmed = key.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { return }
+        var rules = config.rules ?? []
+        rules.removeAll { $0.key.caseInsensitiveCompare(trimmed) == .orderedSame }
+        rules.insert(ImportRule(key: trimmed, category: category), at: 0)
+        config.rules = rules
+    }
+
+    /// What the main bank account should hold today: its balance on the balance date, plus everything in and
+    /// minus everything out since. Entries paid by credit card are left out because they never touched it.
+    func bankExpected(today: Int) -> Double? {
+        guard let start = config.bankStart, let asof = Day.parse(config.asof) else { return nil }
+        let rows = entries.filter { $0.account != "Credit Card" }.compactMap { e in
+            Day.parse(e.date).map { Row(d: $0, c: e.category, a: e.amount) }
+        }
+        let model = Engine.buildModel(config, rows: rows, year: year)
+        return start + Engine.windowLeft(model, asof, today, today: today)
+    }
+
     func upsert(_ entry: Entry) {
         if let i = entries.firstIndex(where: { $0.id == entry.id }) { entries[i] = entry } else { entries.append(entry) }
     }

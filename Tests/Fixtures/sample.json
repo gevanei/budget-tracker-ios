@@ -347,28 +347,32 @@
     "amount": 15.99,
     "freq": "Monthly",
     "start": "2026-07-04",
-    "end": null
+    "end": null,
+    "name": "Video streaming"
    },
    {
     "category": "Subscriptions",
     "amount": 11.99,
     "freq": "Monthly",
     "start": "2026-07-09",
-    "end": null
+    "end": null,
+    "name": "Music"
    },
    {
     "category": "Subscriptions",
     "amount": 16.99,
     "freq": "Monthly",
     "start": "2026-07-18",
-    "end": null
+    "end": null,
+    "name": "Cloud storage"
    },
    {
     "category": "Shopping",
     "amount": 139.0,
     "freq": "Yearly",
     "start": "2026-09-15",
-    "end": null
+    "end": null,
+    "name": "Shopping membership"
    }
   ],
   "accounts": [
@@ -378,7 +382,36 @@
    "Debit Card",
    "Cash",
    "Other"
-  ]
+  ],
+  "rules": [
+   {
+    "key": "GROCERY",
+    "category": "Groceries"
+   },
+   {
+    "key": "SHELL",
+    "category": "Gas & Transport"
+   },
+   {
+    "key": "COFFEE",
+    "category": "Dining Out"
+   },
+   {
+    "key": "PHARMACY",
+    "category": "Health & Medical"
+   },
+   {
+    "key": "PAYROLL",
+    "category": "Paycheck 1"
+   },
+   {
+    "key": "Transfer To",
+    "category": "(skip)"
+   }
+  ],
+  "bankStart": 2946.11,
+  "bankNow": 3600.77,
+  "payoffExtra": 100
  },
  "rows": [
   {

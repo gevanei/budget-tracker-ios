@@ -13,6 +13,45 @@ permissions:
   contents: write   # the last step pushes sample-data screenshots to the ci-shots branch
 
 jobs:
+  # Quick check that the app compiles, so mistakes show up in a few minutes instead of after the simulator run.
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90
+        with:
+          xcode-version: latest-stable
+
+      - name: Generate the Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+
+      - name: Compile for iPhone
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project BudgetTracker.xcodeproj \
+            -scheme BudgetTracker \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee compile.log | grep -E "error:|BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" compile.log
+
+      - name: Publish the compile result to the ci-errors branch
+        if: always()
+        run: |
+          mkdir -p out
+          grep -E "error:" compile.log | sed 's/^.*budget-tracker-ios\/budget-tracker-ios\///' | sort -u > out/errors.txt || true
+          grep -E "\*\* BUILD" compile.log >> out/errors.txt || true
+          cd out
+          git init -q -b ci-errors
+          git add -A
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q -m "Compile result for $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-errors
+
   build-and-test:
     runs-on: macos-26
     timeout-minutes: 40
@@ -67,6 +106,7 @@ jobs:
           shot() {
             xcrun simctl terminate "$UDID" com.gavany.budgettracker 2>/dev/null || true
             SIMCTL_CHILD_BT_DEMO="$PWD/Tests/Fixtures/sample.json" SIMCTL_CHILD_BT_TAB="$2" SIMCTL_CHILD_BT_SHEET="$3" \
+              SIMCTL_CHILD_BT_TOOL="${4:-none}" SIMCTL_CHILD_BT_IMPORT="$PWD/Tests/Fixtures/bank_sample.csv" \
               xcrun simctl launch "$UDID" com.gavany.budgettracker
             sleep 6
             xcrun simctl io "$UDID" screenshot "shots/$1.png"
@@ -76,10 +116,19 @@ jobs:
           shot 3-plan plan none
           shot 4-setup setup none
           shot 5-add home add
+          shot 10-tools tools none
+          shot 11-bills tools none bills
+          shot 12-subscriptions tools none subs
+          shot 13-payoff tools none payoff
+          shot 14-year tools none year
+          shot 15-import tools none import
+          shot 16-balance tools none balance
           xcrun simctl ui "$UDID" appearance dark
           shot 6-home-dark home none
           shot 7-plan-dark plan none
           shot 8-activity-dark activity none
+          shot 17-payoff-dark tools none payoff
+          shot 18-bills-dark tools none bills
           sips -Z 1200 shots/*.png >/dev/null
 
       - name: Publish screenshots and the test summary to the ci-shots branch

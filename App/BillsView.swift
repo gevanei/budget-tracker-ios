@@ -1,0 +1,131 @@
+import SwiftUI
+
+struct BillsView: View {
+    @EnvironmentObject var store: Store
+    @State private var selected: Int? = nil
+
+    var body: some View {
+        let s = store.snapshot
+        let all = Engine.due(s.model, y: store.year, m: store.month, today: s.today, groups: [.income, .bills, .savings, .debt])
+        let bills = all.filter { $0.group == .bills || $0.group == .debt }
+        let shown = selected == nil ? bills : all.filter { $0.day == selected }
+        let paid = bills.filter { $0.paid }.reduce(0.0) { $0 + $1.amount }
+        let unpaid = bills.filter { !$0.paid }.reduce(0.0) { $0 + $1.amount }
+        Screen {
+            Stepper2(label: "\(Fmt.months[store.month - 1]) \(String(store.year))",
+                     back: { selected = nil; store.stepMonth(-1) }, forward: { selected = nil; store.stepMonth(1) })
+            calendar(all, today: s.today)
+            HStack(spacing: Theme.gap) {
+                StatCard(label: "Paid so far", value: Fmt.money(paid), symbol: "checkmark", group: .income)
+                StatCard(label: "Still to pay", value: Fmt.money(unpaid), symbol: "hourglass", group: .bills)
+            }
+            Card(title: selected.map { Fmt.dayHeader($0, today: s.today) } ?? "Bills and debt payments") {
+                Rows(data: shown, empty: selected == nil ? "No bills or debts set up yet" : "Nothing on this day") { d in
+                    dueRow(d, today: s.today)
+                }
+                if selected != nil {
+                    Button("Show the whole month") { selected = nil }
+                        .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent).padding(.top, 4)
+                }
+            }
+            Text("Anything set to count itself on Setup is ticked once its day comes. Mark the others paid here, which logs them for you.")
+                .font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("Bills")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    // MARK: Calendar
+
+    private func calendar(_ all: [Due], today: Int) -> some View {
+        let first = Day.of(store.year, store.month, 1)
+        let count = Day.eom(store.year, store.month)
+        let lead = (first + 4) % 7   // 1 January 1970 was a Thursday; Sunday comes first
+        var cells: [Int?] = Array(repeating: nil, count: lead)
+        for i in 0..<count { cells.append(first + i) }
+        let letters = ["S", "M", "T", "W", "T", "F", "S"]
+        return Card {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: 7), spacing: 4) {
+                ForEach(Array(letters.enumerated()), id: \.offset) { _, letter in
+                    Text(letter).font(.caption2.weight(.semibold)).foregroundStyle(Theme.sub)
+                }
+                ForEach(Array(cells.enumerated()), id: \.offset) { _, day in
+                    if let day {
+                        dayCell(day, items: all.filter { $0.day == day }, today: today)
+                    } else {
+                        Color.clear.frame(height: 44)
+                    }
+                }
+            }
+            HStack(spacing: 14) {
+                ForEach([MoneyGroup.income, .bills, .savings, .debt]) { g in
+                    HStack(spacing: 5) {
+                        Circle().fill(Theme.deep(g)).frame(width: 6, height: 6)
+                        Text(g == .income ? "Payday" : g.label).font(.caption2).foregroundStyle(Theme.sub)
+                    }
+                }
+            }
+            .padding(.top, 4)
+        }
+    }
+
+    private func dayCell(_ day: Int, items: [Due], today: Int) -> some View {
+        let isSelected = selected == day
+        let isToday = day == today
+        let groups = MoneyGroup.allCases.filter { g in items.contains(where: { $0.group == g }) }
+        return Button {
+            selected = isSelected ? nil : day
+        } label: {
+            VStack(spacing: 4) {
+                Text("\(Day.ymd(day).d)")
+                    .font(.footnote.weight(isToday ? .bold : .regular))
+                    .foregroundStyle(isSelected ? Theme.onStatus : (isToday ? Theme.accent : Theme.ink))
+                HStack(spacing: 2) {
+                    ForEach(groups) { g in
+                        Circle().fill(isSelected ? Theme.onStatus : Theme.deep(g)).frame(width: 5, height: 5)
+                    }
+                }
+                .frame(height: 5)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(isSelected ? Theme.accent : (isToday ? Theme.accent.opacity(0.12) : Color.clear))
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Checklist
+
+    private func dueRow(_ d: Due, today: Int) -> some View {
+        let when = Fmt.when(d.day, today: today)
+        let late = !d.paid && d.day < today
+        let verb = d.group == .income ? "received" : (d.group == .savings ? "set aside" : "paid")
+        let subtitle = d.paid ? "\(verb) \(when)" : (late ? "was due \(when)" : "due \(when)") + (d.auto ? " · counts itself" : "")
+        return IconRow(symbol: Icons.symbol(for: d.name, group: d.group), group: d.group, title: d.name,
+                       subtitle: subtitle, subtitleColor: late ? Theme.accent : Theme.sub) {
+            HStack(spacing: 8) {
+                RowAmount(value: d.amount, cents: d.amount != d.amount.rounded())
+                if d.paid {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.deep(d.group))
+                } else if d.auto {
+                    Image(systemName: "circle").foregroundStyle(Theme.sub.opacity(0.6))
+                } else {
+                    Button { markPaid(d, today: today) } label: {
+                        Text("Mark paid").font(.caption.weight(.semibold))
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(Theme.accent.opacity(0.15)).foregroundStyle(Theme.accent).clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func markPaid(_ d: Due, today: Int) {
+        store.upsert(Entry(date: Day.iso(min(d.day, today)), category: d.category, amount: d.amount, note: "Marked paid",
+                           account: store.config.accounts.first ?? ""))
+    }
+}

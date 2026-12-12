@@ -75,6 +75,19 @@ struct Prepared {
     var mA: Int         // anchor month number (year * 12 + month)
     var lo: Int?        // nothing counts on or before this day
     var hi: Int?        // nothing counts after this day
+    var label: String? = nil   // a subscription's own name, when it has one
+}
+
+/// One dated amount on the bills list or calendar.
+struct Due: Identifiable {
+    let name: String
+    let category: String
+    let group: MoneyGroup
+    let amount: Double
+    let day: Int
+    let auto: Bool
+    let paid: Bool
+    var id: String { "\(name)|\(category)|\(day)|\(auto)" }
 }
 
 struct BudgetCategory {
@@ -190,7 +203,7 @@ enum Engine {
         let h = Day.ymd(H)
         let p = it.freq == "Weekly" ? 7 : (it.freq == "Every 2 weeks" ? 14 : 0)
         return Prepared(name: it.category, amt: it.amount, auto: it.amount > 0, n: p > 0 ? 0 : (monthsStep[it.freq] ?? 1), p: p,
-                        H: H, dayA: h.d, mA: h.y * 12 + h.m, lo: H - 1, hi: Day.parse(it.end))
+                        H: H, dayA: h.d, mA: h.y * 12 + h.m, lo: H - 1, hi: Day.parse(it.end), label: it.title)
     }
 
     /// Index of the latest occurrence on or before day x.
@@ -292,6 +305,58 @@ enum Engine {
         let onTrack = actual[.bills]! + actual[.expenses]! <= plan[.bills]! + plan[.expenses]! + 0.005
         return MonthView(y: y, m: m, actual: actual, plan: plan, lines: lines, out: out, left: left, carried: carried,
                          current: current, safe: safe, onTrack: onTrack)
+    }
+
+    /// What an amount at some frequency comes to per month on average.
+    static func monthly(_ amount: Double, freq: String) -> Double {
+        switch freq {
+        case "Weekly": return amount * 52 / 12
+        case "Every 2 weeks": return amount * 26 / 12
+        case "Every 3 months": return amount / 3
+        case "Every 6 months": return amount / 6
+        case "Yearly": return amount / 12
+        default: return amount
+        }
+    }
+
+    /// Every date a line falls on from one day through another, whether or not it counts itself.
+    static func dates(_ pi: Prepared, from: Int, through: Int) -> [Int] {
+        var lower = from
+        if let lo = pi.lo { lower = max(lower, lo + 1) }
+        var upper = through
+        if let hi = pi.hi { upper = min(upper, hi) }
+        var out: [Int] = []
+        var x = nextDate(pi, from: lower)
+        while x <= upper && out.count < 400 {
+            out.append(x)
+            x = nextDate(pi, from: x + 1)
+        }
+        return out
+    }
+
+    /// Everything due in one month for the given groups, in date order. A line that counts itself is paid once
+    /// its day has come; anything else is paid once enough has been logged against it this month.
+    static func due(_ model: BudgetModel, y: Int, m: Int, today: Int, groups: [MoneyGroup]) -> [Due] {
+        let a = Day.of(y, m, 1)
+        let b = Day.monthEnd(y, m)
+        var out: [Due] = []
+        for c in model.cats where groups.contains(c.group) {
+            guard let pi = c.pi, pi.amt > 0 else { continue }
+            var logged = 0.0
+            for r in model.rows where r.c == c.name && r.d >= a && r.d <= b { logged += r.a }
+            for (i, d) in dates(pi, from: a, through: b).enumerated() {
+                let paid = pi.auto ? d <= today : logged + 0.005 >= pi.amt * Double(i + 1)
+                out.append(Due(name: c.name, category: c.name, group: c.group, amount: pi.amt, day: d, auto: pi.auto, paid: paid))
+            }
+        }
+        for r in model.rep where r.amt > 0 {
+            guard let group = model.cat(r.name)?.group, groups.contains(group) else { continue }
+            for d in dates(r, from: a, through: b) {
+                out.append(Due(name: r.label ?? r.name, category: r.name, group: group, amount: r.amt, day: d, auto: true,
+                               paid: d <= today))
+            }
+        }
+        return out.sorted { $0.day != $1.day ? $0.day < $1.day : $0.name < $1.name }
     }
 
     /// What each group actually came to in one month, without the rollover arithmetic.

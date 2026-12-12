@@ -37,12 +37,28 @@ struct ExpenseCategory: Codable, Identifiable, Equatable {
     enum CodingKeys: String, CodingKey { case name, budget }
 }
 
-struct Repeating: Codable, Equatable {
+/// A subscription or other repeating charge that counts itself under one category.
+struct Repeating: Codable, Identifiable, Equatable {
+    var id = UUID()
     var category: String
     var amount: Double
     var freq: String
     var start: String
-    var end: String?
+    var end: String? = nil
+    var name: String? = nil
+
+    enum CodingKeys: String, CodingKey { case category, amount, freq, start, end, name }
+
+    var title: String { (name ?? "").isEmpty ? category : (name ?? category) }
+}
+
+/// "Anything whose description contains this text goes to this category." Used by the bank import.
+struct ImportRule: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var key: String
+    var category: String
+
+    enum CodingKeys: String, CodingKey { case key, category }
 }
 
 struct Config: Codable, Equatable {
@@ -53,8 +69,15 @@ struct Config: Codable, Equatable {
     var expenses: [ExpenseCategory] = []
     var repeating: [Repeating]? = nil
     var accounts: [String] = ["Checking", "Savings", "Credit Card", "Debit Card", "Cash", "Other"]
+    var rules: [ImportRule]? = nil         // merchant memory for the bank import
+    var bankStart: Double? = nil           // main account balance on the balance date
+    var bankNow: Double? = nil             // what the bank shows today
+    var payoffExtra: Double? = nil         // extra per month in the debt payoff plan
+    var payoffSmallestFirst: Bool? = nil   // false or nil = highest interest first
 
-    enum CodingKeys: String, CodingKey { case start, asof, rollover, groups, expenses, repeating, accounts }
+    enum CodingKeys: String, CodingKey {
+        case start, asof, rollover, groups, expenses, repeating, accounts, rules, bankStart, bankNow, payoffExtra, payoffSmallestFirst
+    }
 
     func items(_ g: MoneyGroup) -> [Item] { groups[g.rawValue] ?? [] }
 
@@ -133,5 +156,10 @@ extension Config {
         expenses = try c.decodeIfPresent([ExpenseCategory].self, forKey: .expenses) ?? []
         repeating = try c.decodeIfPresent([Repeating].self, forKey: .repeating)
         if let a = try c.decodeIfPresent([String].self, forKey: .accounts), !a.isEmpty { accounts = a }
+        rules = try c.decodeIfPresent([ImportRule].self, forKey: .rules)
+        bankStart = try c.decodeIfPresent(Double.self, forKey: .bankStart)
+        bankNow = try c.decodeIfPresent(Double.self, forKey: .bankNow)
+        payoffExtra = try c.decodeIfPresent(Double.self, forKey: .payoffExtra)
+        payoffSmallestFirst = try c.decodeIfPresent(Bool.self, forKey: .payoffSmallestFirst)
     }
 }

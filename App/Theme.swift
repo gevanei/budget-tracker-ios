@@ -186,4 +186,25 @@ enum Fmt {
     }
 
     static func percent(_ v: Double) -> String { "\(Int((v * 100).rounded()))%" }
+
+    /// A short amount for chart axes: "$950", "$27k".
+    static func short(_ v: Double) -> String {
+        let a = abs(v)
+        if a >= 1000 { return (v < 0 ? "-$" : "$") + String(format: a >= 10000 ? "%.0fk" : "%.1fk", a / 1000).replacingOccurrences(of: ".0k", with: "k") }
+        return money(v)
+    }
+
+    /// The month a number of months after a day, such as "Mar 2030".
+    static func monthYear(after day: Int, months: Int) -> String {
+        let t = Day.ymd(day)
+        let index = t.y * 12 + (t.m - 1) + months
+        let y = Engine.floorDiv(index, 12)
+        let m = index - y * 12
+        return "\(Self.months[m].prefix(3)) \(y)"
+    }
+
+    static func shortDate(_ day: Int) -> String {
+        let t = Day.ymd(day)
+        return "\(months[t.m - 1].prefix(3)) \(t.d), \(t.y)"
+    }
 }
