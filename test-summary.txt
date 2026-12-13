@@ -1,0 +1,64 @@
+Test Case '-[BudgetTrackerTests.EngineTests testAChangeTakesEffectOnTheNextPayday]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testAChangeTakesEffectOnTheNextPayday]' passed (0.004 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testADifferentAmountOrALateDateReplacesThePlannedOne]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testADifferentAmountOrALateDateReplacesThePlannedOne]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testALineYouLogYourselfIsTickedByItsOwnEntry]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testALineYouLogYourselfIsTickedByItsOwnEntry]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testAnAmountChangeLeavesEarlierMonthsAlone]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testAnAmountChangeLeavesEarlierMonthsAlone]' passed (0.105 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testBillsDueAgreesWithThePlan]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testBillsDueAgreesWithThePlan]' passed (0.015 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testChangesSurviveSavingAndOlderFilesHaveNone]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testChangesSurviveSavingAndOlderFilesHaveNone]' passed (0.004 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testCountedDatesAddUpToTheMonth]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testCountedDatesAddUpToTheMonth]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testDatesAndAmountsParse]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testDatesAndAmountsParse]' passed (0.953 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testDayNumbers]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testDayNumbers]' passed (0.004 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testFloorDivision]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testFloorDivision]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testGroupActualsMatchTheMonthView]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testGroupActualsMatchTheMonthView]' passed (0.005 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testImportAmountWithDebitCreditMarker]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testImportAmountWithDebitCreditMarker]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testImportCardThatShowsSpendingAsPositive]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testImportCardThatShowsSpendingAsPositive]' passed (0.022 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testImportCategoriesAndAmounts]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testImportCategoriesAndAmounts]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testImportCleansBankPrefixes]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testImportCleansBankPrefixes]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testImportSplitDebitAndCreditColumns]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testImportSplitDebitAndCreditColumns]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testImportTextAmountsRepeatedHeaderAndPendingRow]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testImportTextAmountsRepeatedHeaderAndPendingRow]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testImportTidiesCapitalsForShowing]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testImportTidiesCapitalsForShowing]' passed (0.003 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testImportWithoutAHeader]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testImportWithoutAHeader]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testMixedFrequenciesDecember]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testMixedFrequenciesDecember]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testMixedFrequenciesJanuary]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testMixedFrequenciesJanuary]' passed (0.004 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testMixedFrequenciesMarch]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testMixedFrequenciesMarch]' passed (0.030 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testMoneyFormatting]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testMoneyFormatting]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testOlderSetupFilesStillLoad]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testOlderSetupFilesStillLoad]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testPayingEarlyIsCountedOnce]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testPayingEarlyIsCountedOnce]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testPayoffMatchesTheSpreadsheetSample]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testPayoffMatchesTheSpreadsheetSample]' passed (0.004 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testSampleBudget]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testSampleBudget]' passed (0.004 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testSetupFileRoundTrips]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testSetupFileRoundTrips]' passed (0.002 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testSkippingOneLeavesThePlanAndCountsNothing]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testSkippingOneLeavesThePlanAndCountsNothing]' passed (0.001 seconds).
+Test Case '-[BudgetTrackerTests.EngineTests testWhichDateAnEntryMostLikelyPays]' started.
+Test Case '-[BudgetTrackerTests.EngineTests testWhichDateAnEntryMostLikelyPays]' passed (0.001 seconds).
+	 Executed 30 tests, with 0 failures (0 unexpected) in 1.181 (5.689) seconds
+	 Executed 30 tests, with 0 failures (0 unexpected) in 1.181 (5.727) seconds
+	 Executed 30 tests, with 0 failures (0 unexpected) in 1.181 (5.729) seconds
+** TEST SUCCEEDED **
