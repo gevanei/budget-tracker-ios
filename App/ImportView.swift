@@ -214,9 +214,12 @@ struct ImportView: View {
                 Text(adding.isEmpty ? "Nothing to add yet" : "Add \(adding.count) \(adding.count == 1 ? "transaction" : "transactions")")
                     .font(.headline).frame(maxWidth: .infinity, minHeight: 52)
             }
-            .background(adding.isEmpty ? Theme.sub.opacity(0.4) : Theme.accent)
+            .background {
+                if adding.isEmpty { Theme.sub.opacity(0.4) } else { Theme.accentGradient }
+            }
             .foregroundStyle(.white)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .shadow(color: Theme.accentBottom.opacity(adding.isEmpty ? 0 : 0.35), radius: 10, x: 0, y: 6)
             .disabled(adding.isEmpty)
             .padding(.horizontal, Theme.margin)
             .padding(.vertical, 10)
