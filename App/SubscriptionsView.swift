@@ -66,12 +66,25 @@ struct SubscriptionEditor: View {
     @State private var draft: Repeating
     @State private var hasEnd: Bool
     @State private var problem: String?
+    @State private var askPrice = false
+    @State private var confirmDelete = false
     private let isNew: Bool
+    private let original: Repeating
 
     init(original: Repeating, isNew: Bool) {
         _draft = State(initialValue: original)
         _hasEnd = State(initialValue: original.end != nil)
         self.isNew = isNew
+        self.original = original
+    }
+
+    /// The next charge of the subscription as it was before editing, if it has charged before and is still running.
+    private var nextRenewal: Int? {
+        let today = Day.today()
+        guard !isNew, let p = Engine.prepRepeating(original), let first = Day.parse(original.start), first < today else { return nil }
+        let next = Engine.nextDate(p, from: today)
+        if let hi = p.hi, next > hi { return nil }
+        return next
     }
 
     private var categories: [String] {
@@ -119,10 +132,14 @@ struct SubscriptionEditor: View {
                 }
                 if !isNew {
                     Section {
-                        Button("Delete this subscription", role: .destructive) {
-                            store.config.repeating?.removeAll { $0.id == draft.id }
-                            dismiss()
+                        if nextRenewal != nil {
+                            Button("I cancelled it") { cancelNow() }
                         }
+                        Button("Delete this subscription", role: .destructive) {
+                            if nextRenewal != nil || original.end != nil { confirmDelete = true } else { delete() }
+                        }
+                    } footer: {
+                        Text("Cancelling keeps what it already charged in earlier months. Deleting takes those charges out as well.")
                     }
                     .listRowBackground(Theme.card)
                 }
@@ -136,17 +153,69 @@ struct SubscriptionEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } }
             }
+            .confirmationDialog("Did the price change, or was \(Fmt.money(original.amount, cents: true)) never right?",
+                                isPresented: $askPrice, titleVisibility: .visible) {
+                if let next = nextRenewal {
+                    Button("It is \(Fmt.money(draft.amount, cents: true)) from \(Fmt.shortDate(next))") { commit(newPriceFrom: next) }
+                }
+                Button("It was always \(Fmt.money(draft.amount, cents: true))") { commit(newPriceFrom: nil) }
+            } message: {
+                Text("A new price from the next charge leaves earlier months at the old price.")
+            }
+            .confirmationDialog("Delete it from every month?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete it and its past charges", role: .destructive) { delete() }
+            } message: {
+                Text("Its charges in earlier months are taken out too, which changes those months.")
+            }
         }
+    }
+
+    private func delete() {
+        store.config.repeating?.removeAll { $0.id == draft.id }
+        dismiss()
+    }
+
+    /// Ends it today: nothing more is charged, and everything it charged so far stays where it was.
+    private func cancelNow() {
+        var list = store.config.repeating ?? []
+        if let i = list.firstIndex(where: { $0.id == original.id }) {
+            list[i].end = Day.iso(Day.today())
+            store.config.repeating = list
+        }
+        dismiss()
     }
 
     private func save() {
         guard draft.amount > 0 else { problem = "Type the amount it charges."; return }
         guard !draft.category.isEmpty else { problem = "Choose the category it counts under."; return }
+        // A different amount on something that has charged before: ask whether the price went up or the old one was wrong.
+        if nextRenewal != nil && original.amount > 0 && abs(original.amount - draft.amount) > 0.004 {
+            askPrice = true
+            return
+        }
+        commit(newPriceFrom: nil)
+    }
+
+    private func commit(newPriceFrom next: Int?) {
         var item = draft
         if !hasEnd { item.end = nil } else if item.end == nil { item.end = Day.iso(Day.today()) }
         if (item.name ?? "").trimmingCharacters(in: .whitespaces).isEmpty { item.name = nil }
         var list = store.config.repeating ?? []
-        if let i = list.firstIndex(where: { $0.id == item.id }) { list[i] = item } else { list.append(item) }
+        if let next, let i = list.firstIndex(where: { $0.id == item.id }) {
+            // The old price ends the day before the next charge, and a copy at the new price starts on it.
+            var old = item
+            old.amount = original.amount
+            old.end = Day.iso(next - 1)
+            list[i] = old
+            var fresh = item
+            fresh.id = UUID()
+            fresh.start = Day.iso(next)
+            list.append(fresh)
+        } else if let i = list.firstIndex(where: { $0.id == item.id }) {
+            list[i] = item
+        } else {
+            list.append(item)
+        }
         store.config.repeating = list
         dismiss()
     }

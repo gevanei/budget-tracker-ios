@@ -5,6 +5,8 @@ struct AddEntryView: View {
     @Environment(\.dismiss) private var dismiss
 
     var editing: Entry?
+    /// A new entry with its fields filled in already, such as one date of a line from the bills list.
+    var preset: Entry? = nil
 
     @State private var amountText = ""
     @State private var group: MoneyGroup = .expenses
@@ -14,6 +16,9 @@ struct AddEntryView: View {
     @State private var note = ""
     @State private var problem: String?
     @State private var savedCount = 0
+    /// The one date of a Setup line this entry is the real payment for, or nil when it is something extra.
+    @State private var settles: Int? = nil
+    @State private var settleChosen = false
     @FocusState private var focus: Field?
 
     private enum Field { case amount, note }
@@ -23,8 +28,9 @@ struct AddEntryView: View {
     private var names: [String] {
         if group == .expenses { return store.config.expenses.map { $0.name }.filter { !$0.isEmpty } }
         let items = store.config.items(group).filter { !$0.name.isEmpty }
-        let used = items.filter { $0.amount > 0 }
-        return (used + items.filter { $0.amount <= 0 }).map { $0.name }
+        let today = Day.today()
+        let used = items.filter { $0.amount(on: today) > 0 }
+        return (used + items.filter { $0.amount(on: today) <= 0 }).map { $0.name }
     }
 
     var body: some View {
@@ -34,11 +40,7 @@ struct AddEntryView: View {
                     amountField
                     groupPills
                     categoryGrid
-                    if !category.isEmpty && store.countsItself(category) {
-                        Text("\(category) already counts itself on Setup. Logging it here as well would count it twice.")
-                            .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    settleCard
                     details
                     if let problem {
                         Text(problem).font(.footnote.weight(.semibold)).foregroundStyle(Theme.bad)
@@ -68,6 +70,19 @@ struct AddEntryView: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).fontWeight(.semibold) }
             }
             .onChange(of: group) { _, _ in if !names.contains(category) { category = "" } }
+            .onChange(of: category) { _, newCategory in
+                // An entry being changed keeps the date it was for; anything else gets a fresh guess.
+                if let e = editing ?? preset, e.category == newCategory {
+                    settles = Day.parse(e.covers)
+                    settleChosen = true
+                } else {
+                    settleChosen = false
+                    settles = store.openDates(newCategory, near: Day.from(date), ignoring: editing).likely
+                }
+            }
+            .onChange(of: date) { _, newDate in
+                if !settleChosen { settles = store.openDates(category, near: Day.from(newDate), ignoring: editing).likely }
+            }
             .onAppear(perform: load)
             .sensoryFeedback(.success, trigger: savedCount)
         }
@@ -151,6 +166,49 @@ struct AddEntryView: View {
         .contentShape(Rectangle())
     }
 
+    /// For a line on Setup that has dates of its own: is this entry one of those, or something extra? Without
+    /// this, a line that counts itself would count the same payment a second time on its day.
+    @ViewBuilder
+    private var settleCard: some View {
+        let dates = settleDates
+        if !dates.isEmpty {
+            let today = Day.today()
+            Card {
+                HStack {
+                    Text("This is").foregroundStyle(Theme.ink)
+                    Spacer()
+                    Picker("This is", selection: Binding(get: { settles }, set: { settles = $0; settleChosen = true })) {
+                        ForEach(dates, id: \.self) { d in
+                            Text("the one for \(Fmt.when(d, today: today))").tag(Optional(d))
+                        }
+                        Text(group == .income ? "extra money in" : "an extra one").tag(Optional<Int>.none)
+                    }
+                    .labelsHidden()
+                }
+                Text(settleNote).font(.footnote).foregroundStyle(settles == nil && store.countsItself(category) ? Theme.accent : Theme.sub)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private var settleDates: [Int] {
+        if category.isEmpty || group == .expenses { return [] }
+        var dates = store.openDates(category, near: Day.from(date), ignoring: editing).all
+        if let s = settles, !dates.contains(s) { dates.append(s) }
+        return dates.sorted()
+    }
+
+    private var settleNote: String {
+        let itself = store.countsItself(category)
+        if let s = settles {
+            let when = Fmt.when(s, today: Day.today())
+            return itself ? "Setup will not count \(when) by itself as well, so it is counted once, as this entry."
+                : "It ticks \(when) off on the Bills list."
+        }
+        return itself ? "\(category) still counts itself on Setup on its own days. This is added on top."
+            : "It is added on top of the planned ones."
+    }
+
     private var details: some View {
         Card {
             DatePicker("Date", selection: $date, displayedComponents: .date).foregroundStyle(Theme.ink)
@@ -183,29 +241,44 @@ struct AddEntryView: View {
 
     private func load() {
         account = store.config.accounts.first ?? ""
-        if let e = editing {
+        if let e = editing ?? preset {
             amountText = String(format: "%.2f", e.amount)
             group = store.group(of: e.category) ?? .expenses
             category = e.category
             date = Day.parse(e.date).map(Day.date) ?? Date()
             if !e.account.isEmpty { account = e.account }
             note = e.note
-        } else {
-            focus = .amount
+            settles = Day.parse(e.covers)
+            settleChosen = true
         }
+        #if DEBUG
+        // Screenshots in CI: BT_PICK names a category to open the sheet on.
+        if editing == nil, preset == nil, let pick = ProcessInfo.processInfo.environment["BT_PICK"], let g = store.group(of: pick) {
+            group = g
+            category = pick
+            amountText = "140"
+            return
+        }
+        #endif
+        if editing == nil { focus = .amount }
     }
 
     private func save() {
         let cleaned = amountText.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "$", with: "")
             .trimmingCharacters(in: .whitespaces)
-        guard let raw = Double(cleaned), raw != 0 else { problem = "Type an amount first."; return }
+        let covered = settleDates.isEmpty ? nil : settles
+        // Zero is only an amount for one date of a line that did not happen.
+        guard let raw = Double(cleaned), raw != 0 || covered != nil else { problem = "Type an amount first."; return }
         guard !category.isEmpty else { problem = "Pick a category."; return }
         var e = editing ?? Entry(date: "", category: "", amount: 0)
+        e.covers = covered.map { Day.iso($0) }
         e.date = Day.iso(Day.from(date))
         e.category = category
         e.amount = (raw * 100).rounded() / 100
         e.note = String(note.trimmingCharacters(in: .whitespaces).prefix(60))
         e.account = account
+        // One date of a line has one entry: this one takes the place of any other.
+        if let covered { store.undoSettled(category: category, due: covered, keeping: e.id) }
         store.upsert(e)
         savedCount += 1
         dismiss()

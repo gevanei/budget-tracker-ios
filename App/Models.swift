@@ -25,8 +25,31 @@ struct Item: Codable, Identifiable, Equatable {
     var balance: Double? = nil   // debt: balance on the balance date
     var apr: Double? = nil       // debt: yearly rate, 0.2499 = 24.99%
     var orig: Double? = nil      // debt: original balance
+    var changes: [AmountChange]? = nil   // the amount from later dates on; `amount` is what it was before the first
 
-    enum CodingKeys: String, CodingKey { case name, amount, freq, day, date, auto, target, saved, balance, apr, orig }
+    enum CodingKeys: String, CodingKey { case name, amount, freq, day, date, auto, target, saved, balance, apr, orig, changes }
+
+    /// The amount in force on a day: the latest change on or before it, or the first amount.
+    func amount(on day: Int) -> Double {
+        var best: (from: Int, amount: Double)? = nil
+        for c in changes ?? [] {
+            guard let from = Day.parse(c.from), from <= day else { continue }
+            if best == nil || from >= best!.from { best = (from, c.amount) }
+        }
+        return best?.amount ?? amount
+    }
+
+    /// Whether the line has ever had an amount, now or at any earlier or later date.
+    var everUsed: Bool { amount > 0 || (changes ?? []).contains { $0.amount > 0 } }
+}
+
+/// "From this date the amount is this." An amount of 0 means the line stops on that date.
+struct AmountChange: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var from: String
+    var amount: Double
+
+    enum CodingKeys: String, CodingKey { case from, amount }
 }
 
 struct ExpenseCategory: Codable, Identifiable, Equatable {
@@ -110,9 +133,12 @@ struct Entry: Codable, Identifiable, Equatable {
     var note = ""
     var account = ""
     var createdAt = Date()
-    /// For something paid before its day: the due date (yyyy-MM-dd) this entry takes the place of, so a line
-    /// that counts itself on Setup does not count that date a second time.
+    /// The date (yyyy-MM-dd) of the one occurrence of a Setup line that this entry is the real payment for:
+    /// paid early, paid late, a different amount, or skipped (amount 0). A line that counts itself does not
+    /// count that date as well.
     var covers: String? = nil
+    /// "bank" for an entry that came from a bank file; nil for one typed in by hand.
+    var source: String? = nil
 }
 
 struct SavedState: Codable {
@@ -136,6 +162,7 @@ extension Item {
         balance = try c.decodeIfPresent(Double.self, forKey: .balance)
         apr = try c.decodeIfPresent(Double.self, forKey: .apr)
         orig = try c.decodeIfPresent(Double.self, forKey: .orig)
+        changes = try c.decodeIfPresent([AmountChange].self, forKey: .changes)
     }
 }
 

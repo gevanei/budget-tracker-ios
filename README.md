@@ -8,6 +8,11 @@ A small SwiftUI budgeting app. Everything is kept on the phone; nothing is sent 
 - **Setup**: income, bills, spending budgets, savings goals and debts. Paychecks and bills can count
   themselves on their day (monthly, every 2 weeks, weekly, every 3 or 6 months, yearly).
 
+Real life is allowed for. A bill paid early, late, at a different amount or skipped is logged in place
+of its day, so a line that counts itself never counts it twice. An amount can change from a date on, and
+a line or subscription can stop, without rewriting earlier months. Renaming a line keeps what was logged
+to it. The bank import leaves out rows you already logged by hand. A backup file holds everything.
+
 ## Building
 
 There is no Xcode project in the repository. `project.yml` describes it and

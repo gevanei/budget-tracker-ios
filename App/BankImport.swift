@@ -32,6 +32,7 @@ enum ImportStatus: Equatable {
     case skipped
     case onSetup
     case alreadyThere
+    case maybeThere   // the same amount was logged by hand within a few days
 }
 
 /// Reads a bank's CSV download the way the spreadsheet's Bank Import tab does.

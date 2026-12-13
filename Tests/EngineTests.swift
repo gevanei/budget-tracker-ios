@@ -118,6 +118,176 @@ final class EngineTests: XCTestCase {
         }
     }
 
+    // MARK: Paid early, late, a different amount, or skipped
+
+    private func oneLine(_ group: MoneyGroup, _ item: Item, start: String = "2026-01-01") -> Config {
+        var c = Config()
+        c.start = start
+        c.asof = start
+        c.groups = [group.rawValue: [item]]
+        return c
+    }
+
+    func testPayingEarlyIsCountedOnce() {
+        let config = oneLine(.bills, Item(name: "Rent", amount: 1500, day: 1))
+        let dec28 = Day.of(2026, 12, 28), jan1 = Day.of(2027, 1, 1), jan5 = Day.of(2027, 1, 5)
+        let early = Engine.buildModel(config, rows: [Row(d: dec28, c: "Rent", a: 1500, covers: jan1)], year: 2026)
+        let december = Engine.monthView(early, y: 2026, m: 12, today: dec28)
+        XCTAssertEqual(december.actual[.bills] ?? -1, 3000, accuracy: 0.001)   // 1 December itself, and January's paid early
+        XCTAssertEqual(december.plan[.bills] ?? -1, 3000, accuracy: 0.001)     // the plan moves with it
+        XCTAssertTrue(december.onTrack)
+        let january = Engine.monthView(early, y: 2027, m: 1, today: jan5)
+        XCTAssertEqual(january.actual[.bills] ?? -1, 0, accuracy: 0.001)       // not counted again on its day
+        XCTAssertEqual(january.plan[.bills] ?? -1, 0, accuracy: 0.001)
+        let due = Engine.due(early, y: 2027, m: 1, today: dec28, groups: [.bills])
+        XCTAssertEqual(due.count, 1)
+        XCTAssertEqual(due.first?.paid, true)
+        XCTAssertEqual(due.first?.paidOn, dec28)
+        XCTAssertEqual(Engine.comingUp(early, today: dec28, count: 5).first?.when, Day.of(2027, 2, 1))
+        XCTAssertTrue(Engine.counted(early, y: 2027, m: 1, today: jan5).isEmpty)
+
+        // The same entry without the link is what used to happen: January counted a second time.
+        let twice = Engine.buildModel(config, rows: [Row(d: dec28, c: "Rent", a: 1500)], year: 2026)
+        XCTAssertEqual(Engine.monthView(twice, y: 2027, m: 1, today: jan5).actual[.bills] ?? -1, 1500, accuracy: 0.001)
+        XCTAssertEqual(Engine.comingUp(twice, today: dec28, count: 5).first?.when, jan1)
+
+        // A link to a day the line does not fall on is ignored, and so is a second link to the same day.
+        let wrong = Engine.buildModel(config, rows: [Row(d: dec28, c: "Rent", a: 1500, covers: Day.of(2027, 1, 2))], year: 2026)
+        XCTAssertEqual(Engine.monthView(wrong, y: 2027, m: 1, today: jan5).actual[.bills] ?? -1, 1500, accuracy: 0.001)
+        let both = Engine.buildModel(config, rows: [Row(d: dec28, c: "Rent", a: 1500, covers: jan1),
+                                                   Row(d: dec28 + 1, c: "Rent", a: 1500, covers: jan1)], year: 2026)
+        XCTAssertEqual(Engine.monthView(both, y: 2026, m: 12, today: jan5).actual[.bills] ?? -1, 4500, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(both, y: 2027, m: 1, today: jan5).actual[.bills] ?? -1, 0, accuracy: 0.001)
+    }
+
+    func testADifferentAmountOrALateDateReplacesThePlannedOne() {
+        let config = oneLine(.bills, Item(name: "Electricity", amount: 120, day: 12))
+        let dec12 = Day.of(2026, 12, 12), dec20 = Day.of(2026, 12, 20)
+        let model = Engine.buildModel(config, rows: [Row(d: dec12 + 2, c: "Electricity", a: 131.4, covers: dec12)], year: 2026)
+        let mv = Engine.monthView(model, y: 2026, m: 12, today: dec20)
+        XCTAssertEqual(mv.actual[.bills] ?? -1, 131.4, accuracy: 0.001)
+        XCTAssertEqual(mv.plan[.bills] ?? -1, 120, accuracy: 0.001)
+        XCTAssertFalse(mv.onTrack)
+        let due = Engine.due(model, y: 2026, m: 12, today: dec20, groups: [.bills])
+        XCTAssertEqual(due.first?.paidAmount ?? -1, 131.4, accuracy: 0.001)
+        XCTAssertEqual(due.first?.amount ?? -1, 120, accuracy: 0.001)
+        // Paid in the next month: both the payment and the plan land there.
+        let late = Engine.buildModel(config, rows: [Row(d: Day.of(2027, 1, 3), c: "Electricity", a: 120, covers: dec12)], year: 2026)
+        let today = Day.of(2027, 1, 20)
+        XCTAssertEqual(Engine.monthView(late, y: 2026, m: 12, today: today).actual[.bills] ?? -1, 0, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(late, y: 2026, m: 12, today: today).plan[.bills] ?? -1, 0, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(late, y: 2027, m: 1, today: today).actual[.bills] ?? -1, 240, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(late, y: 2027, m: 1, today: today).plan[.bills] ?? -1, 240, accuracy: 0.001)
+    }
+
+    func testSkippingOneLeavesThePlanAndCountsNothing() {
+        let config = oneLine(.savings, Item(name: "Vacation Fund", amount: 200, day: 15))
+        let dec15 = Day.of(2026, 12, 15)
+        let model = Engine.buildModel(config, rows: [Row(d: dec15, c: "Vacation Fund", a: 0, covers: dec15)], year: 2026)
+        let mv = Engine.monthView(model, y: 2026, m: 12, today: dec15 + 5)
+        XCTAssertEqual(mv.actual[.savings] ?? -1, 0, accuracy: 0.001)
+        XCTAssertEqual(mv.plan[.savings] ?? -1, 200, accuracy: 0.001)
+        XCTAssertEqual(mv.left, 0, accuracy: 0.001)
+        let due = Engine.due(model, y: 2026, m: 12, today: dec15 + 5, groups: [.savings])
+        XCTAssertEqual(due.first?.paid, true)
+        XCTAssertEqual(due.first?.paidAmount ?? -1, 0, accuracy: 0.001)
+        // Eleven months counted themselves, December was skipped.
+        XCTAssertEqual(Engine.balances(model, today: dec15 + 5).goals.first?.total ?? -1, 2200, accuracy: 0.001)
+    }
+
+    func testALineYouLogYourselfIsTickedByItsOwnEntry() {
+        let config = oneLine(.bills, Item(name: "Water & Trash", amount: 60, day: 20, auto: false))
+        let dec18 = Day.of(2026, 12, 18), dec20 = Day.of(2026, 12, 20)
+        // Less than planned, but it is the payment for the 20th, so the 20th is done.
+        let linked = Engine.buildModel(config, rows: [Row(d: dec18, c: "Water & Trash", a: 55, covers: dec20)], year: 2026)
+        XCTAssertEqual(Engine.due(linked, y: 2026, m: 12, today: dec18, groups: [.bills]).first?.paid, true)
+        XCTAssertEqual(Engine.monthView(linked, y: 2026, m: 12, today: dec18).actual[.bills] ?? -1, 55, accuracy: 0.001)
+        let loose = Engine.buildModel(config, rows: [Row(d: dec18, c: "Water & Trash", a: 55)], year: 2026)
+        XCTAssertEqual(Engine.due(loose, y: 2026, m: 12, today: dec18, groups: [.bills]).first?.paid, false)
+        // Paid in November for December: December is done, and nothing is owed twice.
+        let ahead = Engine.buildModel(config, rows: [Row(d: Day.of(2026, 11, 29), c: "Water & Trash", a: 60, covers: dec20)], year: 2026)
+        XCTAssertEqual(Engine.due(ahead, y: 2026, m: 12, today: dec18, groups: [.bills]).first?.paid, true)
+        XCTAssertEqual(Engine.due(ahead, y: 2026, m: 11, today: dec18, groups: [.bills]).first?.paid, false)
+    }
+
+    func testWhichDateAnEntryMostLikelyPays() throws {
+        let config = oneLine(.bills, Item(name: "Rent", amount: 1500, day: 1))
+        let model = Engine.buildModel(config, rows: [], year: 2026)
+        let rent = try XCTUnwrap(model.cat("Rent"))
+        let dec1 = Day.of(2026, 12, 1), jan1 = Day.of(2027, 1, 1)
+        XCTAssertEqual(Engine.openDates(model, rent, near: Day.of(2026, 12, 28)), [dec1, jan1])
+        XCTAssertEqual(Engine.likelyDate(model, rent, near: Day.of(2026, 12, 28)), jan1)
+        XCTAssertEqual(Engine.likelyDate(model, rent, near: Day.of(2026, 12, 3)), dec1)
+        XCTAssertEqual(Engine.likelyDate(model, rent, near: dec1), dec1)
+        let paid = Engine.buildModel(config, rows: [Row(d: Day.of(2026, 12, 28), c: "Rent", a: 1500, covers: jan1)], year: 2026)
+        let again = try XCTUnwrap(paid.cat("Rent"))
+        XCTAssertEqual(Engine.openDates(paid, again, near: Day.of(2026, 12, 29)), [dec1, Day.of(2027, 2, 1)])
+        XCTAssertNil(Engine.likelyDate(paid, again, near: Day.of(2026, 12, 29)))   // neither is close: it is an extra payment
+        var weekly = oneLine(.income, Item(name: "Paycheck 1", amount: 900, freq: "Every 2 weeks", date: "2026-12-04"))
+        weekly.start = "2026-12-01"
+        let pay = Engine.buildModel(weekly, rows: [], year: 2026)
+        let check = try XCTUnwrap(pay.cat("Paycheck 1"))
+        XCTAssertEqual(Engine.likelyDate(pay, check, near: Day.of(2026, 12, 17)), Day.of(2026, 12, 18))   // a day early
+        XCTAssertNil(Engine.likelyDate(pay, check, near: Day.of(2026, 12, 11)))   // midway: could be either, so it does not guess
+    }
+
+    // MARK: Amounts that change, and lines that stop
+
+    func testAnAmountChangeLeavesEarlierMonthsAlone() {
+        var rent = Item(name: "Rent", amount: 1500, day: 1)
+        rent.changes = [AmountChange(from: "2027-01-01", amount: 1600), AmountChange(from: "2027-04-01", amount: 0)]
+        let model = Engine.buildModel(oneLine(.bills, rent), rows: [], year: 2027)
+        let today = Day.of(2027, 2, 10)
+        XCTAssertEqual(Engine.monthView(model, y: 2026, m: 12, today: today).actual[.bills] ?? -1, 1500, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(model, y: 2027, m: 1, today: today).actual[.bills] ?? -1, 1600, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(model, y: 2027, m: 1, today: today).plan[.bills] ?? -1, 1600, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(model, y: 2027, m: 3, today: today).plan[.bills] ?? -1, 1600, accuracy: 0.001)
+        // Twelve months at 1500 and two at 1600 since counting started.
+        XCTAssertEqual(Engine.windowLeft(model, Day.of(2025, 12, 31), today, today: today), -(12 * 1500 + 2 * 1600), accuracy: 0.001)
+        XCTAssertEqual(Engine.comingUp(model, today: today, count: 5).first?.amount ?? -1, 1600, accuracy: 0.001)
+        XCTAssertEqual(Engine.counted(model, y: 2027, m: 1, today: today).first?.a ?? -1, 1600, accuracy: 0.001)
+        // From April it has stopped: nothing planned, nothing counted, nothing coming up, and the past is kept.
+        let later = Day.of(2027, 6, 15)
+        XCTAssertEqual(Engine.monthView(model, y: 2027, m: 4, today: later).plan[.bills] ?? -1, 0, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(model, y: 2027, m: 4, today: later).actual[.bills] ?? -1, 0, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(model, y: 2027, m: 3, today: later).actual[.bills] ?? -1, 1600, accuracy: 0.001)
+        XCTAssertTrue(Engine.due(model, y: 2027, m: 4, today: later, groups: [.bills]).isEmpty)
+        XCTAssertTrue(Engine.comingUp(model, today: later, count: 5).isEmpty)
+        XCTAssertEqual(rent.amount(on: Day.of(2026, 6, 1)), 1500)
+        XCTAssertEqual(rent.amount(on: Day.of(2027, 1, 1)), 1600)
+        XCTAssertEqual(rent.amount(on: later), 0)
+        XCTAssertTrue(rent.everUsed)
+    }
+
+    func testAChangeTakesEffectOnTheNextPayday() {
+        var pay = Item(name: "Paycheck 1", amount: 1000, freq: "Every 2 weeks", date: "2026-12-04")
+        pay.changes = [AmountChange(from: "2026-12-10", amount: 1100)]
+        var config = oneLine(.income, pay)
+        config.start = "2026-12-01"
+        let model = Engine.buildModel(config, rows: [], year: 2026)
+        let mv = Engine.monthView(model, y: 2026, m: 12, today: Day.of(2026, 12, 31))
+        XCTAssertEqual(mv.actual[.income] ?? -1, 2100, accuracy: 0.001)   // the 4th at 1000, the 18th at 1100
+        XCTAssertEqual(mv.plan[.income] ?? -1, 2100, accuracy: 0.001)
+        XCTAssertEqual(Engine.monthView(model, y: 2026, m: 12, today: Day.of(2026, 12, 10)).actual[.income] ?? -1, 1000, accuracy: 0.001)
+        let jan = Engine.monthView(model, y: 2027, m: 1, today: Day.of(2027, 1, 31))
+        XCTAssertEqual(jan.actual[.income] ?? -1, 3300, accuracy: 0.001)   // the 1st, 15th and 29th
+    }
+
+    func testChangesSurviveSavingAndOlderFilesHaveNone() throws {
+        var rent = Item(name: "Rent", amount: 1500, day: 1)
+        rent.changes = [AmountChange(from: "2027-01-01", amount: 1600)]
+        let back = try JSONDecoder().decode(Config.self, from: JSONEncoder().encode(oneLine(.bills, rent)))
+        XCTAssertEqual(back.items(.bills).first?.changes?.first?.amount, 1600)
+        XCTAssertEqual(back.items(.bills).first?.changes?.first?.from, "2027-01-01")
+        let old = try JSONDecoder().decode(Item.self, from: Data("{\"name\":\"Rent\",\"amount\":900}".utf8))
+        XCTAssertNil(old.changes)
+        let entry = "{\"id\":\"6F9619FF-8B86-D011-B42D-00C04FC964FF\",\"date\":\"2026-12-01\",\"category\":\"Rent\"," +
+            "\"amount\":900,\"note\":\"\",\"account\":\"\",\"createdAt\":\"2026-12-01T10:00:00Z\"}"
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        XCTAssertNil(try decoder.decode(Entry.self, from: Data(entry.utf8)).covers)
+    }
+
     // MARK: Debt payoff
 
     func testPayoffMatchesTheSpreadsheetSample() {

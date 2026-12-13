@@ -138,7 +138,12 @@ struct ActivityView: View {
         let known = store.group(of: e.category)
         let group = known ?? .expenses
         let hasNote = !e.note.isEmpty
-        let second = known == nil ? "\(e.category) · not on Setup, so not counted" : (hasNote ? e.category : e.account)
+        var second = known == nil ? "\(e.category) · not on Setup, so not counted" : (hasNote ? e.category : e.account)
+        // An entry that is the real payment for one date of a line says which date.
+        if known != nil, let due = Day.parse(e.covers), s.model.settled(e.category).contains(where: { $0.due == due }) {
+            let which = "for \(Fmt.when(due, today: s.today))"
+            second = second.isEmpty ? which : "\(second) · \(which)"
+        }
         return IconRow(symbol: Icons.symbol(for: e.category, group: group), group: group,
                        title: hasNote ? BankImport.tidy(e.note) : e.category, subtitle: second,
                        subtitleColor: known == nil ? Theme.accent : Theme.sub) {

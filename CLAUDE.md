@@ -42,7 +42,18 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
 
 ## Conventions that matter here
 - **Money signs.** An `Entry` amount is positive when it is money in to an income line or money out to any
-  other line. A refund is negative. A line that "counts itself" on Setup must not also be logged.
+  other line. A refund is negative.
+- **One date of a line, settled by an entry.** A line that "counts itself" on Setup must never count the same
+  payment twice. An entry whose `covers` holds one of the line's dates is the real payment for that date
+  (early, late, a different amount, or 0 for skipped): the engine leaves that date out of the automatic count
+  and moves its plan to the day the entry is dated (`Engine.settled`, `BudgetModel.settled`). The Bills list
+  and the add sheet's "This is" picker set it. An entry without `covers` is extra, on top of the line.
+- **Amounts change, lines stop.** `Item.changes` holds "from this date the amount is this" (0 = stopped), so
+  earlier months keep what they had. Read an amount with `item.amount(on:)` / `Prepared.amount(on:)`, never
+  `item.amount` alone, and total a line with `Engine.total`. Deleting a line or subscription rewrites the
+  months it was counted in, so the screens offer stopping or cancelling first.
+- Entries, subscriptions and bank rules point at a line by name; `Store.followRenames` moves them when a
+  line is renamed on Setup.
 - **Design.** Cream canvas, white cards, espresso ink, terracotta accent, serif for headings and big
   numbers. One dark hero block per screen holds the one big number. Keep it calm: the owner called a busier
   dashboard overwhelming. Every row starts with a round `IconBadge`. Overspend is terracotta text, not red.
@@ -56,4 +67,7 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
 - Only SwiftUI, Swift Charts and SF Symbols. No third-party packages, custom fonts or image assets.
 - `Tests/Fixtures` holds made-up budgets only. **No real financial data belongs in this repository.**
 - Debug-only launch environment used by the CI screenshots: `BT_DEMO` (sample file), `BT_TAB`,
-  `BT_SHEET=add`, `BT_TOOL` (bills, subs, payoff, year, import, balance), `BT_IMPORT` (a CSV path).
+  `BT_SHEET=add`, `BT_PICK` (a category for the add sheet), `BT_TOOL` (bills, subs, payoff, year, import,
+  balance), `BT_IMPORT` (a CSV path).
+- The pure-logic files (`Engine`, `Models`, `Payoff`, `BankImport`) and their tests also build with Linux
+  Swift, which is a quick check before waiting on CI. Everything that imports SwiftUI needs the Mac build.

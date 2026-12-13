@@ -107,6 +107,7 @@ jobs:
             xcrun simctl terminate "$UDID" com.gavany.budgettracker 2>/dev/null || true
             SIMCTL_CHILD_BT_DEMO="$PWD/Tests/Fixtures/sample.json" SIMCTL_CHILD_BT_TAB="$2" SIMCTL_CHILD_BT_SHEET="$3" \
               SIMCTL_CHILD_BT_TOOL="${4:-none}" SIMCTL_CHILD_BT_IMPORT="$PWD/Tests/Fixtures/bank_sample.csv" \
+              SIMCTL_CHILD_BT_PICK="${5:-}" \
               xcrun simctl launch "$UDID" com.gavany.budgettracker
             sleep 6
             xcrun simctl io "$UDID" screenshot "shots/$1.png"
@@ -123,6 +124,7 @@ jobs:
           shot 14-year tools none year
           shot 15-import tools none import
           shot 16-balance tools none balance
+          shot 19-add-bill home add none "Car Insurance"
           xcrun simctl ui "$UDID" appearance dark
           shot 6-home-dark home none
           shot 7-plan-dark plan none

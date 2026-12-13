@@ -35,6 +35,7 @@ struct RootView: View {
     @EnvironmentObject var store: Store
     @State private var sheet: SheetKind?
     @State private var tab = "home"
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         TabView(selection: $tab) {
@@ -51,6 +52,9 @@ struct RootView: View {
             if env["BT_SHEET"] == "add" { sheet = .add }
         }
         #endif
+        .onChange(of: phase) { _, now in
+            if now == .active { store.wake() }
+        }
         .sheet(item: $sheet) { kind in
             switch kind {
             case .add: AddEntryView(editing: nil)
