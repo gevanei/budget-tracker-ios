@@ -335,10 +335,18 @@ enum Engine {
     }
 
     /// Which of those dates an entry logged on a day most likely pays, if either is close enough to guess.
+    /// For a line you log yourself the guess stays inside the entry's own month: such lines are often logged
+    /// several times a month, and a guess across the month end would move next month's plan into this one.
     static func likelyDate(_ model: BudgetModel, _ cat: BudgetCategory, near day: Int) -> Int? {
         guard let pi = cat.pi else { return nil }
         let reach = pi.p > 0 ? (pi.p - 1) / 2 : (pi.n == 1 ? 15 : 31)   // never as far as halfway to the next one
-        let near = openDates(model, cat, near: day).filter { abs($0 - day) <= reach }
+        let t = Day.ymd(day)
+        let near = openDates(model, cat, near: day).filter { d in
+            if abs(d - day) > reach { return false }
+            if pi.auto { return true }
+            let o = Day.ymd(d)
+            return o.y == t.y && o.m == t.m
+        }
         return near.min { abs($0 - day) < abs($1 - day) }
     }
 

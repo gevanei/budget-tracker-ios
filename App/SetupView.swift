@@ -323,10 +323,34 @@ struct ItemEditor: View {
     @EnvironmentObject var store: Store
     @Binding var item: Item
     var group: MoneyGroup
-    /// Decided once when the screen opens: the line was in use in an earlier month, so its amount is changed
-    /// from a date on instead of being overwritten, which would rewrite those months.
-    @State private var locked = false
+    /// How the amount is edited, decided once when the screen opens so it does not flip while typing.
+    private enum AmountMode {
+        case direct   // the budget started this month: the number is simply the number
+        case fresh    // an unused line in a budget that started earlier: it counts from this month on
+        case locked   // it was in use in an earlier month: it changes from a date on, the past is kept
+    }
+    @State private var mode: AmountMode = .direct
     @State private var changing = false
+
+    private var monthStart: String {
+        let t = Day.ymd(Day.today())
+        return Day.iso(Day.of(t.y, t.m, 1))
+    }
+
+    /// The amount of a line that starts this month: kept as a change from the 1st, so the months before stay empty.
+    private var freshAmount: Binding<Double> {
+        Binding(get: { item.changes?.first?.amount ?? 0 },
+                set: { value in
+                    if value <= 0 {
+                        item.changes = nil
+                    } else if var first = item.changes?.first {
+                        first.amount = value
+                        item.changes = [first]
+                    } else {
+                        item.changes = [AmountChange(from: monthStart, amount: value)]
+                    }
+                })
+    }
 
     private var amountLabel: String {
         switch group {
@@ -341,7 +365,13 @@ struct ItemEditor: View {
         Form {
             Section {
                 TextField("Name", text: $item.name)
-                if locked {
+                if mode == .fresh {
+                    HStack {
+                        Text(amountLabel)
+                        Spacer()
+                        AmountField(value: freshAmount).frame(width: 130)
+                    }
+                } else if mode == .locked {
                     let now = item.amount(on: Day.today())
                     HStack {
                         Text(amountLabel)
@@ -373,12 +403,13 @@ struct ItemEditor: View {
                 }
                 Toggle("Counts itself", isOn: $item.auto)
             } footer: {
-                Text(item.freq == "Monthly"
-                     ? "Counts itself: the amount is counted on that day every month, so you never log it. Turn it off for anything you would rather log yourself."
-                     : "Pick one real date it happens, such as your next payday or the next due date. Every other date is worked out from it.")
+                Text((item.freq == "Monthly"
+                      ? "Counts itself: the amount is counted on that day every month, so you never log it. Turn it off for anything you would rather log yourself."
+                      : "Pick one real date it happens, such as your next payday or the next due date. Every other date is worked out from it.")
+                     + (mode == .fresh ? " It is counted from the 1st of this month on, so earlier months stay as they were." : ""))
             }
             .setupRows()
-            if !(item.changes ?? []).isEmpty {
+            if mode != .fresh && !(item.changes ?? []).isEmpty {
                 Section {
                     HStack {
                         Text("At first")
@@ -438,7 +469,15 @@ struct ItemEditor: View {
             let today = Day.ymd(Day.today())
             let thisMonth = Day.of(today.y, today.m, 1)
             let startedEarlier = (Day.parse(store.config.start) ?? thisMonth) < thisMonth
-            locked = item.everUsed && (startedEarlier || !(item.changes ?? []).isEmpty)
+            let changes = item.changes ?? []
+            let onlyThisMonth = item.amount == 0 && changes.count == 1 && changes.first?.from == monthStart
+            if startedEarlier && (!item.everUsed || onlyThisMonth) {
+                mode = .fresh
+            } else if item.everUsed && (startedEarlier || !changes.isEmpty) {
+                mode = .locked
+            } else {
+                mode = .direct
+            }
         }
         .sheet(isPresented: $changing) { AmountChangeSheet(item: $item) }
     }

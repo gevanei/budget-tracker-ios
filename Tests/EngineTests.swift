@@ -229,6 +229,11 @@ final class EngineTests: XCTestCase {
         let check = try XCTUnwrap(pay.cat("Paycheck 1"))
         XCTAssertEqual(Engine.likelyDate(pay, check, near: Day.of(2026, 12, 17)), Day.of(2026, 12, 18))   // a day early
         XCTAssertNil(Engine.likelyDate(pay, check, near: Day.of(2026, 12, 11)))   // midway: could be either, so it does not guess
+        // A line you log yourself: the guess never reaches into another month.
+        let own = Engine.buildModel(oneLine(.income, Item(name: "Side Hustle", amount: 300, day: 1, auto: false)), rows: [], year: 2026)
+        let gig = try XCTUnwrap(own.cat("Side Hustle"))
+        XCTAssertEqual(Engine.likelyDate(own, gig, near: Day.of(2026, 12, 9)), dec1)
+        XCTAssertNil(Engine.likelyDate(own, gig, near: Day.of(2026, 12, 27)))
     }
 
     // MARK: Amounts that change, and lines that stop

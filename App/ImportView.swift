@@ -17,7 +17,9 @@ struct ImportView: View {
         let group: MoneyGroup?
         let status: ImportStatus
         let logged: Double
-        var near: Int? = nil   // the day of the hand-logged entry this row looks like
+        var near: Int? = nil     // the day of the hand-logged entry this row looks like
+        var covers: Int? = nil   // the one date of its Setup line this row is the real payment for
+        var itself = false       // its line counts itself, so the row goes in place of that date
         var id: Int { row.id }
     }
 
@@ -130,9 +132,11 @@ struct ImportView: View {
         // often a date a day or two later, so it is matched on the amount and a few days either side. Each
         // hand-logged entry can account for one row only.
         var byHand: [Int: [Int]] = [:]
-        for e in store.entries where e.source == nil && e.covers == nil {
+        for e in store.entries where e.source == nil && e.amount != 0 {
             if let d = Day.parse(e.date) { byHand[Int((e.amount * 100).rounded()), default: []].append(d) }
         }
+        let model = store.snapshot.model
+        var taken = Set<String>()
         var out: [ImportLine] = []
         for row in rows {
             let category = BankImport.category(for: row, picks: picks, rows: rows, rules: rules)
@@ -152,10 +156,19 @@ struct ImportView: View {
             var status = ImportStatus.add
             var near: Int? = nil
             let cents = Int((logged * 100).rounded())
-            if let startDay, let day = row.day, day >= startDay, store.countsItself(category, on: day) {
-                status = .onSetup
-            } else if existing.contains(signature(date: Day.iso(row.day ?? 0), note: note(row), amount: logged)) {
+            // A row for a line with dates of its own is the real payment for the nearest open one, if one is near.
+            var covers: Int? = nil
+            if group != .expenses, logged > 0, let day = row.day, let cat = model.cat(category),
+               let guess = Engine.likelyDate(model, cat, near: day), !taken.contains("\(category)|\(guess)") {
+                covers = guess
+            }
+            var itself = false
+            if let startDay, let day = row.day, day >= startDay { itself = store.countsItself(category, on: day) }
+            if existing.contains(signature(date: Day.iso(row.day ?? 0), note: note(row), amount: logged)) {
                 status = .alreadyThere
+            } else if itself && covers == nil {
+                // Setup counts this line already and no date of it is near: adding the row would count it twice.
+                status = .onSetup
             } else if !forced.contains(row.id), let day = row.day, var days = byHand[cents] {
                 let close = days.filter { abs($0 - day) <= 3 }
                 if let match = close.min(by: { abs($0 - day) < abs($1 - day) }), let i = days.firstIndex(of: match) {
@@ -165,7 +178,9 @@ struct ImportView: View {
                     byHand[cents] = days
                 }
             }
-            out.append(ImportLine(row: row, category: category, group: group, status: status, logged: logged, near: near))
+            if status == .add, let covers { taken.insert("\(category)|\(covers)") } else { covers = nil }
+            out.append(ImportLine(row: row, category: category, group: group, status: status, logged: logged, near: near,
+                                  covers: covers, itself: itself))
         }
         return out
     }
@@ -260,7 +275,9 @@ struct ImportView: View {
 
     private func statusText(_ line: ImportLine) -> String {
         switch line.status {
-        case .add: return line.logged < 0 ? "refund" : "ready"
+        case .add:
+            if line.itself, let covers = line.covers { return "in place of Setup's \(dateText(covers))" }
+            return line.logged < 0 ? "refund" : "ready"
         case .needsCategory: return "needs a category"
         case .skipped: return "left out"
         case .onSetup: return "counts itself already"
@@ -337,7 +354,7 @@ struct ImportView: View {
         for line in adding {
             guard let category = line.category, let day = line.row.day else { continue }
             entries.append(Entry(date: Day.iso(day), category: category, amount: line.logged, note: note(line.row),
-                                 account: account, source: "bank"))
+                                 account: account, covers: line.covers.map { Day.iso($0) }, source: "bank"))
         }
         store.addEntries(entries)
         // Remember every category that was picked by hand, so the same merchant files itself next time.
