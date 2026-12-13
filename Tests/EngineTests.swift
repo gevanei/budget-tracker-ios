@@ -215,13 +215,14 @@ final class EngineTests: XCTestCase {
         let model = Engine.buildModel(config, rows: [], year: 2026)
         let rent = try XCTUnwrap(model.cat("Rent"))
         let dec1 = Day.of(2026, 12, 1), jan1 = Day.of(2027, 1, 1)
-        XCTAssertEqual(Engine.openDates(model, rent, near: Day.of(2026, 12, 28)), [dec1, jan1])
+        XCTAssertEqual(Engine.openDates(model, rent, near: Day.of(2026, 12, 28)), [jan1])   // 1 December is too long ago to offer
+        XCTAssertEqual(Engine.openDates(model, rent, near: Day.of(2026, 12, 9)), [dec1, jan1])
         XCTAssertEqual(Engine.likelyDate(model, rent, near: Day.of(2026, 12, 28)), jan1)
         XCTAssertEqual(Engine.likelyDate(model, rent, near: Day.of(2026, 12, 3)), dec1)
         XCTAssertEqual(Engine.likelyDate(model, rent, near: dec1), dec1)
         let paid = Engine.buildModel(config, rows: [Row(d: Day.of(2026, 12, 28), c: "Rent", a: 1500, covers: jan1)], year: 2026)
         let again = try XCTUnwrap(paid.cat("Rent"))
-        XCTAssertEqual(Engine.openDates(paid, again, near: Day.of(2026, 12, 29)), [dec1, Day.of(2027, 2, 1)])
+        XCTAssertEqual(Engine.openDates(paid, again, near: Day.of(2026, 12, 29)), [Day.of(2027, 2, 1)])
         XCTAssertNil(Engine.likelyDate(paid, again, near: Day.of(2026, 12, 29)))   // neither is close: it is an extra payment
         var weekly = oneLine(.income, Item(name: "Paycheck 1", amount: 900, freq: "Every 2 weeks", date: "2026-12-04"))
         weekly.start = "2026-12-01"

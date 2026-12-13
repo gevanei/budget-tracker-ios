@@ -320,13 +320,15 @@ enum Engine {
         return nil
     }
 
-    /// The unsettled dates of a line closest to a day: the latest one on or before it that is not too far back,
-    /// and the next one after it. These are what an entry logged on that day could be the payment for.
+    /// The unsettled dates of a line closest to a day: the latest one on or before it, if that is recent (within
+    /// about three weeks, or one period for weekly lines), and the next one after it. These are what an entry
+    /// logged on that day could be the payment for.
     static func openDates(_ model: BudgetModel, _ cat: BudgetCategory, near day: Int) -> [Int] {
         guard let pi = cat.pi, pi.everUsed else { return [] }
         let done = model.settled(cat.name)
         var out: [Int] = []
-        let back = dates(pi, from: day - 45, through: day).filter { d in
+        let reach = pi.p > 0 ? pi.p - 1 : 20
+        let back = dates(pi, from: day - reach, through: day).filter { d in
             pi.amount(on: d) > 0 && !done.contains(where: { $0.due == d })
         }
         if let last = back.last { out.append(last) }
