@@ -110,6 +110,9 @@ struct Entry: Codable, Identifiable, Equatable {
     var note = ""
     var account = ""
     var createdAt = Date()
+    /// For something paid before its day: the due date (yyyy-MM-dd) this entry takes the place of, so a line
+    /// that counts itself on Setup does not count that date a second time.
+    var covers: String? = nil
 }
 
 struct SavedState: Codable {

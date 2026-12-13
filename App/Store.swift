@@ -83,7 +83,9 @@ final class Store: ObservableObject {
 
     var snapshot: Snapshot {
         let today = Day.today()
-        let rows = entries.compactMap { e in Day.parse(e.date).map { Row(d: $0, c: e.category, a: e.amount) } }
+        let rows = entries.compactMap { e in
+            Day.parse(e.date).map { Row(d: $0, c: e.category, a: e.amount, covers: Day.parse(e.covers)) }
+        }
         let model = Engine.buildModel(config, rows: rows, year: year)
         return Snapshot(model: model,
                         month: Engine.monthView(model, y: year, m: month, today: today),
@@ -136,7 +138,7 @@ final class Store: ObservableObject {
     func bankExpected(today: Int) -> Double? {
         guard let start = config.bankStart, let asof = Day.parse(config.asof) else { return nil }
         let rows = entries.filter { $0.account != "Credit Card" }.compactMap { e in
-            Day.parse(e.date).map { Row(d: $0, c: e.category, a: e.amount) }
+            Day.parse(e.date).map { Row(d: $0, c: e.category, a: e.amount, covers: Day.parse(e.covers)) }
         }
         let model = Engine.buildModel(config, rows: rows, year: year)
         return start + Engine.windowLeft(model, asof, today, today: today)
@@ -160,6 +162,19 @@ final class Store: ObservableObject {
             if let it = config.items(g).first(where: { $0.name == category }) { return it.auto && it.amount > 0 }
         }
         return false
+    }
+
+    /// The next date a Setup line falls due on or after a day, skipping any already paid early.
+    func nextDue(_ category: String, onOrAfter day: Int) -> Int? {
+        let model = snapshot.model
+        guard let cat = model.cat(category) else { return nil }
+        return Engine.nextUnpaid(model, cat, from: day)
+    }
+
+    /// Removes the entry that was logged in place of one due date, so that date is open again.
+    func undoEarly(category: String, due: Int) {
+        let iso = Day.iso(due)
+        entries.removeAll { $0.category == category && $0.covers == iso }
     }
 
     /// Reads a setup file: either a bare Setup snapshot or one wrapped as {"config": ...}.
