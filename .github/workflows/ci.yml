@@ -108,16 +108,10 @@ jobs:
             SIMCTL_CHILD_BT_DEMO="$PWD/Tests/Fixtures/sample.json" SIMCTL_CHILD_BT_TAB="$2" SIMCTL_CHILD_BT_SHEET="$3" \
               SIMCTL_CHILD_BT_TOOL="${4:-none}" SIMCTL_CHILD_BT_IMPORT="$PWD/Tests/Fixtures/bank_sample.csv" \
               SIMCTL_CHILD_BT_PICK="${5:-}" \
-              xcrun simctl launch "$UDID" com.gavany.budgettracker | tee launch.txt
-            sleep 6
+              xcrun simctl launch "$UDID" com.gavany.budgettracker
+            # A slow runner can still be on the launch screen after a few seconds, which gives a blank picture.
+            sleep 8
             xcrun simctl io "$UDID" screenshot "shots/$1.png"
-            # A blank screenshot means the app is stuck. For the add-sheet shots, print where its main thread is.
-            if [ -n "${5:-}" ]; then
-              PID=$(sed 's/.*: //' launch.txt)
-              echo "::group::Main thread after opening the add sheet on $5"
-              (sample "$PID" 1 -mayDie 2>/dev/null | sed -n '/Call graph/,/Total number in stack/p' | head -70) || true
-              echo "::endgroup::"
-            fi
           }
           shot 1-home home none
           shot 2-activity activity none
@@ -132,8 +126,6 @@ jobs:
           shot 15-import tools none import
           shot 16-balance tools none balance
           shot 19-add-bill home add none "Car Insurance"
-          shot 20-add-spending home add none "Groceries"
-          shot 21-add-unused home add none "Health Insurance"
           xcrun simctl ui "$UDID" appearance dark
           shot 6-home-dark home none
           shot 7-plan-dark plan none

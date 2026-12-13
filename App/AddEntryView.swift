@@ -172,18 +172,18 @@ struct AddEntryView: View {
     private var settleCard: some View {
         let dates = settleDates
         if !dates.isEmpty {
-            let today = Day.today()
             Card {
                 HStack {
-                    Text("This is").foregroundStyle(Theme.ink)
-                    Spacer()
-                    Picker("This is", selection: Binding(get: { settles }, set: { settles = $0; settleChosen = true })) {
+                    Text("Counts as").foregroundStyle(Theme.ink)
+                    Spacer(minLength: 8)
+                    Picker("Counts as", selection: Binding(get: { settles }, set: { settles = $0; settleChosen = true })) {
                         ForEach(dates, id: \.self) { d in
-                            Text("the one for \(Fmt.when(d, today: today))").tag(Optional(d))
+                            Text("the \(Fmt.monthDay(d)) one").tag(Optional(d))
                         }
                         Text(group == .income ? "extra money in" : "an extra one").tag(Optional<Int>.none)
                     }
                     .labelsHidden()
+                    .fixedSize()
                 }
                 Text(settleNote).font(.footnote).foregroundStyle(settles == nil && store.countsItself(category) ? Theme.accent : Theme.sub)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -201,7 +201,7 @@ struct AddEntryView: View {
     private var settleNote: String {
         let itself = store.countsItself(category)
         if let s = settles {
-            let when = Fmt.when(s, today: Day.today())
+            let when = Fmt.monthDay(s)
             return itself ? "Setup will not count \(when) by itself as well, so it is counted once, as this entry."
                 : "It ticks \(when) off on the Bills list."
         }

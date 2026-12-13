@@ -260,6 +260,13 @@ enum Fmt {
         return "\(Self.months[m].prefix(3)) \(y)"
     }
 
+    /// "Dec 15", with the year added only when it is not this year.
+    static func monthDay(_ day: Int) -> String {
+        let t = Day.ymd(day)
+        let short = "\(months[t.m - 1].prefix(3)) \(t.d)"
+        return t.y == Day.ymd(Day.today()).y ? short : "\(short), \(t.y)"
+    }
+
     static func shortDate(_ day: Int) -> String {
         let t = Day.ymd(day)
         return "\(months[t.m - 1].prefix(3)) \(t.d), \(t.y)"

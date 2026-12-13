@@ -109,7 +109,8 @@ struct SetupView: View {
                      : "Deleting it takes it out of the months it was already counted in, which changes their totals.")
             }
             .confirmationDialog("Replace everything on this iPhone with this backup?",
-                                isPresented: Binding(get: { store.pendingBackup != nil }, set: { if !$0 { store.pendingBackup = nil } }),
+                                isPresented: Binding(get: { store.pendingBackup != nil },
+                                                     set: { if !$0 && store.pendingBackup != nil { store.pendingBackup = nil } }),
                                 titleVisibility: .visible, presenting: store.pendingBackup) { saved in
                 Button("Replace everything", role: .destructive) { store.restore(saved) }
             } message: { saved in
