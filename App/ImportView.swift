@@ -5,28 +5,20 @@ struct ImportView: View {
     @EnvironmentObject var store: Store
     @State private var text: String?
     @State private var picks: [Int: String] = [:]
+    @State private var leftOut: Set<Int> = []
     @State private var forced: Set<Int> = []
     @State private var spending: SpendingSign = .auto
     @State private var account = ""
     @State private var choosing = false
     @State private var message: String?
-
-    private struct ImportLine: Identifiable {
-        let row: BankRow
-        let category: String?
-        let group: MoneyGroup?
-        let status: ImportStatus
-        let logged: Double
-        var near: Int? = nil     // the day of the hand-logged entry this row looks like
-        var covers: Int? = nil   // the one date of its Setup line this row is the real payment for
-        var itself = false       // its line counts itself, so the row goes in place of that date
-        var id: Int { row.id }
-    }
+    /// The file as it was last worked out; done again only when something it depends on changes.
+    @State private var lines: [ImportLine] = []
+    @State private var ignored = 0
 
     var body: some View {
         Group {
-            if let text {
-                review(text)
+            if text != nil {
+                review
             } else {
                 start
             }
@@ -44,7 +36,15 @@ struct ImportView: View {
                 text = String(data: data, encoding: .utf8)
             }
             #endif
+            work()
         }
+        .onChange(of: text) { _, _ in work() }
+        .onChange(of: picks) { _, _ in work() }
+        .onChange(of: leftOut) { _, _ in work() }
+        .onChange(of: forced) { _, _ in work() }
+        .onChange(of: spending) { _, _ in work() }
+        .onChange(of: store.entries) { _, _ in work() }
+        .onChange(of: store.config) { _, _ in work() }
     }
 
     // MARK: Choosing a file
@@ -77,6 +77,21 @@ struct ImportView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
             .foregroundStyle(Theme.accent)
+            if let rules = store.config.rules, !rules.isEmpty {
+                NavigationLink(value: "rules") {
+                    HStack(spacing: 12) {
+                        IconBadge(symbol: "text.magnifyingglass", group: .bills)
+                        Text("Remembered merchants").font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+                        Spacer()
+                        Text("\(rules.count)").foregroundStyle(Theme.sub).monospacedDigit()
+                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub)
+                    }
+                    .padding(16)
+                    .cardSurface()
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
             if let message {
                 Text(message).font(.footnote.weight(.semibold)).foregroundStyle(Theme.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,6 +130,7 @@ struct ImportView: View {
             return
         }
         picks = [:]
+        leftOut = []
         forced = []
         spending = .auto
         message = nil
@@ -123,80 +139,21 @@ struct ImportView: View {
 
     // MARK: Reviewing
 
-    private func lines(_ rows: [BankRow]) -> [ImportLine] {
-        let rules = store.config.rules ?? []
-        let startDay = Day.parse(store.config.start)
-        var existing = Set<String>()
-        for e in store.entries { existing.insert(signature(date: e.date, note: e.note, amount: e.amount)) }
-        // Entries typed in by hand, by amount in cents. The bank's row for the same purchase has other words and
-        // often a date a day or two later, so it is matched on the amount and a few days either side. Each
-        // hand-logged entry can account for one row only.
-        var byHand: [Int: [Int]] = [:]
-        for e in store.entries where e.source == nil && e.amount != 0 {
-            if let d = Day.parse(e.date) { byHand[Int((e.amount * 100).rounded()), default: []].append(d) }
+    private func work() {
+        guard let text else {
+            lines = []
+            return
         }
-        let model = store.snapshot.model
-        var taken = Set<String>()
-        var out: [ImportLine] = []
-        for row in rows {
-            let category = BankImport.category(for: row, picks: picks, rows: rows, rules: rules)
-            guard let category else {
-                out.append(ImportLine(row: row, category: nil, group: nil, status: .needsCategory, logged: 0))
-                continue
-            }
-            if category == BankImport.skip {
-                out.append(ImportLine(row: row, category: category, group: nil, status: .skipped, logged: 0))
-                continue
-            }
-            guard let group = store.group(of: category) else {
-                out.append(ImportLine(row: row, category: nil, group: nil, status: .needsCategory, logged: 0))
-                continue
-            }
-            let logged = BankImport.loggedAmount(row.amount ?? 0, group: group)
-            var status = ImportStatus.add
-            var near: Int? = nil
-            let cents = Int((logged * 100).rounded())
-            // A row for a line with dates of its own is the real payment for the nearest open one, if one is near.
-            var covers: Int? = nil
-            if group != .expenses, logged > 0, let day = row.day, let cat = model.cat(category),
-               let guess = Engine.likelyDate(model, cat, near: day), !taken.contains("\(category)|\(guess)") {
-                covers = guess
-            }
-            var itself = false
-            if let startDay, let day = row.day, day >= startDay { itself = store.countsItself(category, on: day) }
-            if existing.contains(signature(date: Day.iso(row.day ?? 0), note: note(row), amount: logged)) {
-                status = .alreadyThere
-            } else if itself && covers == nil {
-                // Setup counts this line already and no date of it is near: adding the row would count it twice.
-                status = .onSetup
-            } else if !forced.contains(row.id), let day = row.day, var days = byHand[cents] {
-                let close = days.filter { abs($0 - day) <= 3 }
-                if let match = close.min(by: { abs($0 - day) < abs($1 - day) }), let i = days.firstIndex(of: match) {
-                    status = .maybeThere
-                    near = match
-                    days.remove(at: i)
-                    byHand[cents] = days
-                }
-            }
-            if status == .add, let covers { taken.insert("\(category)|\(covers)") } else { covers = nil }
-            out.append(ImportLine(row: row, category: category, group: group, status: status, logged: logged, near: near,
-                                  covers: covers, itself: itself))
-        }
-        return out
-    }
-
-    private func note(_ row: BankRow) -> String { String(row.description.prefix(60)) }
-
-    private func signature(date: String, note: String, amount: Double) -> String {
-        "\(date)|\(note)|\(Int((amount * 100).rounded()))"
-    }
-
-    private func review(_ text: String) -> some View {
         let read = BankImport.read(text, spending: spending)
-        let all = lines(read.rows)
-        let adding = all.filter { $0.status == .add }
-        let needs = all.filter { $0.status == .needsCategory }.count
-        let left = all.count - adding.count - needs
+        ignored = read.ignored
+        lines = BankImport.review(read.rows, picks: picks, leftOut: leftOut, forced: forced, entries: store.entries,
+                                  model: store.snapshot.model)
+    }
+
+    private var review: some View {
+        let adding = lines.filter { $0.goesIn }
+        let needs = lines.filter { $0.status == .needsCategory }.count
+        let left = lines.count - adding.count - needs
         return ScrollView {
             LazyVStack(spacing: Theme.gap) {
                 HStack(spacing: 10) {
@@ -224,21 +181,17 @@ struct ImportView: View {
                     }
                 }
                 Card {
-                    ForEach(Array(all.enumerated()), id: \.element.id) { index, line in
+                    ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
                         if index > 0 { Divider().overlay(Theme.line) }
                         lineRow(line)
                     }
                 }
-                if read.ignored > 0 {
-                    Text("\(read.ignored) \(read.ignored == 1 ? "line" : "lines") had no date or amount and \(read.ignored == 1 ? "was" : "were") ignored.")
+                if ignored > 0 {
+                    Text("\(ignored) \(ignored == 1 ? "line" : "lines") had no date or amount and \(ignored == 1 ? "was" : "were") ignored.")
                         .font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Button("Start over with another file") {
-                    self.text = nil
-                    forced = []
-                    picks = [:]
-                }
-                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).padding(.top, 4)
+                Button("Start over with another file") { startOver() }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).padding(.top, 4)
             }
             .padding(.horizontal, Theme.margin)
             .padding(.top, 8)
@@ -263,6 +216,13 @@ struct ImportView: View {
         }
     }
 
+    private func startOver() {
+        text = nil
+        picks = [:]
+        leftOut = []
+        forced = []
+    }
+
     private func count(_ n: Int, _ label: String, _ color: Color) -> some View {
         VStack(spacing: 2) {
             Text("\(n)").font(Theme.display(26)).foregroundStyle(color).monospacedDigit()
@@ -276,34 +236,31 @@ struct ImportView: View {
     private func statusText(_ line: ImportLine) -> String {
         switch line.status {
         case .add:
-            if line.itself, let covers = line.covers { return "in place of Setup's \(dateText(covers))" }
-            return line.logged < 0 ? "refund" : "ready"
+            guard let slot = line.slot else { return line.logged < 0 ? "refund" : "ready" }
+            if slot.sub != nil { return "\(slot.title), in place of \(Fmt.monthDay(slot.day))" }
+            return slot.auto ? "in place of Setup's \(Fmt.monthDay(slot.day))" : "pays the \(Fmt.monthDay(slot.day)) one"
+        case .updates:
+            let was = line.was ?? 0
+            if was == 0 { return "you had skipped it" }
+            return abs(was - line.logged) < 0.005 ? "the one you ticked" : "the one you ticked at \(Fmt.money(was, cents: true))"
         case .needsCategory: return "needs a category"
         case .skipped: return "left out"
         case .onSetup: return "counts itself already"
         case .alreadyThere: return "already logged"
-        case .maybeThere: return "looks like one you logged" + (line.near.map { " \(dateText($0))" } ?? "")
+        case .maybeThere: return "looks like one you logged" + (line.near.map { " \(Fmt.monthDay($0))" } ?? "")
         }
-    }
-
-    /// "Dec 1", with the year only when it is not this year.
-    private func dateText(_ day: Int) -> String {
-        let t = Day.ymd(day)
-        let short = "\(Fmt.months[t.m - 1].prefix(3)) \(t.d)"
-        return t.y == Day.ymd(Day.today()).y ? short : "\(short), \(t.y)"
     }
 
     private func lineRow(_ line: ImportLine) -> some View {
         let amount = line.row.amount ?? 0
         let needs = line.status == .needsCategory
-        let dimmed = line.status == .skipped || line.status == .onSetup || line.status == .alreadyThere
-            || line.status == .maybeThere
-        let label = needs ? "Choose a category" : (line.category == BankImport.skip ? "Left out" : (line.category ?? ""))
+        let dimmed = !needs && !line.goesIn
+        let label = line.status == .skipped ? "Left out" : (line.category ?? "Choose a category")
         return HStack(alignment: .top, spacing: 12) {
             if let group = line.group, let category = line.category {
                 IconBadge(symbol: Icons.symbol(for: category, group: group), group: group)
             } else {
-                IconBadge(symbol: needs ? "questionmark" : "minus", group: needs ? .expenses : .bills)
+                IconBadge(symbol: needs ? "questionmark" : (line.status == .skipped ? "minus" : "checkmark"), group: needs ? .expenses : .bills)
             }
             VStack(alignment: .leading, spacing: 5) {
                 // The amount shares the first line only, so the status underneath has the full width.
@@ -316,32 +273,33 @@ struct ImportView: View {
                         .font(.body.weight(.semibold)).monospacedDigit().lineLimit(1).layoutPriority(1)
                         .foregroundStyle(dimmed ? Theme.sub : (amount > 0 ? Theme.deep(.income) : Theme.ink))
                 }
-                Text("\(dateText(line.row.day ?? 0)) · \(statusText(line))").font(.footnote)
+                Text("\(Fmt.monthDay(line.row.day ?? 0)) · \(statusText(line))").font(.footnote)
                     .foregroundStyle(needs ? Theme.accent : Theme.sub).lineLimit(1).minimumScaleFactor(0.85)
-                Menu {
-                    ForEach(MoneyGroup.allCases) { g in
-                        Section(g.label) {
-                            ForEach(store.names(g), id: \.self) { name in
-                                Button(name) { picks[line.row.id] = name }
-                            }
-                        }
-                    }
-                    Section {
-                        if line.status == .maybeThere {
+                if line.status == .alreadyThere {
+                    EmptyView()   // nothing to decide about it
+                } else {
+                    CategoryMenu(label: label, needs: needs) { picked in
+                        leftOut.remove(line.row.id)
+                        picks[line.row.id] = picked
+                    } extra: {
+                        if line.status == .maybeThere || line.status == .updates {
                             Button("It is a different one: add it") { forced.insert(line.row.id) }
                         }
-                        Button("Leave this one out") { picks[line.row.id] = BankImport.skip }
+                        if line.status == .onSetup {
+                            Button("Add it on top of Setup's") { forced.insert(line.row.id) }
+                        }
+                        if line.status == .skipped {
+                            if leftOut.contains(line.row.id) {
+                                Button("Bring it back") { leftOut.remove(line.row.id) }
+                            }
+                        } else {
+                            Button("Leave this one out") { leftOut.insert(line.row.id) }
+                        }
+                        Button("Always leave out \(BankImport.tidy(line.row.key))") {
+                            leftOut.remove(line.row.id)
+                            picks[line.row.id] = BankImport.skip
+                        }
                     }
-                } label: {
-                    HStack(spacing: 4) {
-                        Text(label).lineLimit(1)
-                        Image(systemName: "chevron.up.chevron.down").font(.caption2)
-                    }
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10).padding(.vertical, 6)
-                    .background(needs ? Theme.accent : Theme.bg)
-                    .foregroundStyle(needs ? Color.white : Theme.ink)
-                    .clipShape(Capsule())
                 }
             }
         }
@@ -352,19 +310,20 @@ struct ImportView: View {
         guard let current = text else { return }
         var entries: [Entry] = []
         for line in adding {
-            guard let category = line.category, let day = line.row.day else { continue }
-            entries.append(Entry(date: Day.iso(day), category: category, amount: line.logged, note: note(line.row),
-                                 account: account, covers: line.covers.map { Day.iso($0) }, source: "bank"))
+            let old = line.replaces.flatMap { id in store.entries.first { $0.id == id } }
+            if let e = BankImport.entry(for: line, account: account, existing: old) { entries.append(e) }
         }
-        store.addEntries(entries)
+        let changed = adding.filter { $0.status == .updates }.count
+        let new = entries.count - changed
+        store.addImported(entries)
         // Remember every category that was picked by hand, so the same merchant files itself next time.
         let rows = BankImport.read(current, spending: spending).rows
         for (id, category) in picks {
             if let row = rows.first(where: { $0.id == id }) { store.learn(key: row.key, category: category) }
         }
-        message = "Added \(entries.count) \(entries.count == 1 ? "transaction" : "transactions"). They are on the Activity tab."
-        picks = [:]
-        forced = []
-        text = nil
+        var words = "Added \(new) \(new == 1 ? "transaction" : "transactions")"
+        if changed > 0 { words += " and put the bank's date and amount on \(changed) you had ticked off" }
+        message = words + ". They are on the Activity tab."
+        startOver()
     }
 }

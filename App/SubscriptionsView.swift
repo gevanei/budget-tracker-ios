@@ -5,10 +5,12 @@ struct SubscriptionsView: View {
     @State private var editing: Repeating?
 
     var body: some View {
-        let today = Day.today()
+        let today = store.snapshot.today
         let items = store.config.repeating ?? []
-        let live = items.filter { nextDate($0, today: today) != nil }
-        let monthly = live.reduce(0.0) { $0 + Engine.monthly($1.amount, freq: $1.freq) }
+        let live = items.filter { Self.nextDate($0, today: today) != nil }
+            .sorted { (Self.nextDate($0, today: today) ?? 0) < (Self.nextDate($1, today: today) ?? 0) }
+        let ended = items.filter { Self.nextDate($0, today: today) == nil }
+        let monthly = live.reduce(0.0) { $0 + Engine.monthly($1.amount(on: today), freq: $1.freq) }
         Screen {
             HeroCard {
                 Overline(text: "REPEATING CHARGES")
@@ -16,7 +18,7 @@ struct SubscriptionsView: View {
                 Text("a month · about \(Fmt.money(monthly * 12)) a year").font(.subheadline).foregroundStyle(Theme.onHero.opacity(0.7))
             }
             Card {
-                Rows(data: items, empty: "Nothing here yet. Add the things that renew by themselves: streaming, apps, memberships.") { r in
+                Rows(data: live, empty: "Nothing here yet. Add the things that renew by themselves: streaming, apps, memberships.") { r in
                     Button { editing = r } label: { row(r, today: today) }.buttonStyle(.plain)
                 }
             }
@@ -27,7 +29,14 @@ struct SubscriptionsView: View {
                     .frame(maxWidth: .infinity, minHeight: 50)
             }
             .accentSurface()
-            Text("Each one counts itself under its category on the date it renews, so you never log it.")
+            if !ended.isEmpty {
+                Card(title: "Ended") {
+                    Rows(data: ended, empty: "") { r in
+                        Button { editing = r } label: { row(r, today: today) }.buttonStyle(.plain)
+                    }
+                }
+            }
+            Text("Each one counts itself under its category on the date it renews, so you never log it. If a charge was different or did not happen, tap it on the Bills list.")
                 .font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity, alignment: .leading)
         }
         .navigationTitle("Subscriptions")
@@ -43,7 +52,7 @@ struct SubscriptionsView: View {
         return bills.first ?? store.names(.expenses).first ?? ""
     }
 
-    private func nextDate(_ r: Repeating, today: Int) -> Int? {
+    static func nextDate(_ r: Repeating, today: Int) -> Int? {
         guard let p = Engine.prepRepeating(r) else { return nil }
         let next = Engine.nextDate(p, from: max(today, (p.lo ?? today) + 1))
         if let hi = p.hi, next > hi { return nil }
@@ -51,11 +60,19 @@ struct SubscriptionsView: View {
     }
 
     private func row(_ r: Repeating, today: Int) -> some View {
-        let group = store.group(of: r.category) ?? .bills
-        let next = nextDate(r, today: today)
-        let second = next.map { "\(r.freq.lowercased()) · next \(Fmt.when($0, today: today))" } ?? "ended"
-        return IconRow(symbol: Icons.symbol(for: r.title, group: group), group: group, title: r.title, subtitle: second) {
-            RowAmount(value: r.amount, cents: true)
+        let known = store.group(of: r.category)
+        let group = known ?? .bills
+        var second = "ended" + (Day.parse(r.end).map { " \(Fmt.monthDay($0))" } ?? "")
+        if let next = Self.nextDate(r, today: today) {
+            let price = r.amount(on: next)
+            // A new price is said ahead of time.
+            let change = abs(price - r.amount(on: today)) > 0.004 ? " at \(Fmt.money(price, cents: true))" : ""
+            second = "\(r.freq.lowercased()) · next \(Fmt.when(next, today: today))\(change)"
+        }
+        if known == nil { second = "not counted: choose a category" }
+        return IconRow(symbol: Icons.symbol(for: r.title, group: group), group: group, title: r.title, subtitle: second,
+                       subtitleColor: known == nil ? Theme.accent : Theme.sub) {
+            RowAmount(value: r.amount(on: today), cents: true)
         }
     }
 }
@@ -64,28 +81,41 @@ struct SubscriptionEditor: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @State private var draft: Repeating
+    @State private var price: Double
     @State private var hasEnd: Bool
+    /// When how often it charges changes: the charges so far stay, and the new way starts on `switchOn`.
+    @State private var keepPast = true
+    @State private var switchOn: Date
     @State private var problem: String?
     @State private var askPrice = false
     @State private var confirmDelete = false
     private let isNew: Bool
     private let original: Repeating
+    private let today = Day.today()
 
     init(original: Repeating, isNew: Bool) {
+        let today = Day.today()
         _draft = State(initialValue: original)
+        _price = State(initialValue: original.amount(on: today))
         _hasEnd = State(initialValue: original.end != nil)
+        _switchOn = State(initialValue: Day.date(SubscriptionsView.nextDate(original, today: today + 1) ?? today))
         self.isNew = isNew
         self.original = original
     }
 
     /// The next charge of the subscription as it was before editing, if it has charged before and is still running.
     private var nextRenewal: Int? {
-        let today = Day.today()
-        guard !isNew, let p = Engine.prepRepeating(original), let first = Day.parse(original.start), first < today else { return nil }
-        let next = Engine.nextDate(p, from: today)
-        if let hi = p.hi, next > hi { return nil }
-        return next
+        guard hasCharged else { return nil }
+        return SubscriptionsView.nextDate(original, today: today)
     }
+
+    private var hasCharged: Bool {
+        guard !isNew, let first = Day.parse(original.start) else { return false }
+        return first < today
+    }
+
+    private var newRhythm: Bool { hasCharged && draft.freq != original.freq }
+    private var priceChanged: Bool { abs(original.amount(on: today) - price) > 0.004 }
 
     private var categories: [String] {
         store.names(.bills) + store.names(.expenses) + store.names(.savings) + store.names(.debt) + store.names(.income)
@@ -99,26 +129,38 @@ struct SubscriptionEditor: View {
                     HStack {
                         Text("Amount")
                         Spacer()
-                        AmountField(value: $draft.amount).frame(width: 130)
+                        AmountField(value: $price).frame(width: 130)
                     }
                     Picker("How often", selection: $draft.freq) {
                         ForEach(Engine.frequencies, id: \.self) { f in Text(f).tag(f) }
                     }
-                    DatePicker("First charge",
-                               selection: Binding(get: { Day.parse(draft.start).map(Day.date) ?? Date() },
-                                                  set: { draft.start = Day.iso(Day.from($0)) }),
-                               displayedComponents: .date)
+                    if newRhythm {
+                        Toggle("Keep the charges so far", isOn: $keepPast)
+                        if keepPast { DatePicker("First one this way", selection: $switchOn, displayedComponents: .date) }
+                    }
+                    if !(newRhythm && keepPast) {
+                        DatePicker("First charge",
+                                   selection: Binding(get: { Day.parse(draft.start).map(Day.date) ?? Day.date(today) },
+                                                      set: { draft.start = Day.iso(Day.from($0)) }),
+                                   displayedComponents: .date)
+                    }
                     Toggle("It has an end date", isOn: $hasEnd)
                     if hasEnd {
                         DatePicker("Last charge by",
-                                   selection: Binding(get: { Day.parse(draft.end).map(Day.date) ?? Date() },
+                                   selection: Binding(get: { Day.parse(draft.end).map(Day.date) ?? Day.date(today) },
                                                       set: { draft.end = Day.iso(Day.from($0)) }),
                                    displayedComponents: .date)
+                    }
+                } footer: {
+                    if newRhythm {
+                        Text(keepPast ? "What it charged before that day stays as it was."
+                             : "Every month since the first charge is worked out again, as if it had always been \(draft.freq.lowercased()).")
                     }
                 }
                 .listRowBackground(Theme.card)
                 Section {
                     Picker("Counts under", selection: $draft.category) {
+                        if !categories.contains(draft.category) { Text("Choose one").tag(draft.category) }
                         ForEach(categories, id: \.self) { c in Text(c).tag(c) }
                     }
                 } footer: {
@@ -130,13 +172,22 @@ struct SubscriptionEditor: View {
                 if let problem {
                     Section { Text(problem).foregroundStyle(Theme.bad) }.listRowBackground(Theme.card)
                 }
+                if let changes = draft.changes, !changes.isEmpty {
+                    Section("Price over time") {
+                        timeRow("At first", original.amount)
+                        ForEach(changes.sorted { $0.from < $1.from }) { c in
+                            timeRow("From " + (Day.parse(c.from).map { Fmt.shortDate($0) } ?? c.from), c.amount)
+                        }
+                    }
+                    .listRowBackground(Theme.card)
+                }
                 if !isNew {
                     Section {
                         if nextRenewal != nil {
                             Button("I cancelled it") { cancelNow() }
                         }
                         Button("Delete this subscription", role: .destructive) {
-                            if nextRenewal != nil || original.end != nil { confirmDelete = true } else { delete() }
+                            if hasCharged { confirmDelete = true } else { delete() }
                         }
                     } footer: {
                         Text("Cancelling keeps what it already charged in earlier months. Deleting takes those charges out as well.")
@@ -147,18 +198,19 @@ struct SubscriptionEditor: View {
             .scrollContentBackground(.hidden)
             .background(Theme.bg.ignoresSafeArea())
             .scrollDismissesKeyboard(.immediately)
+            .doneKey()
             .navigationTitle(isNew ? "New subscription" : "Subscription")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } }
             }
-            .confirmationDialog("Did the price change, or was \(Fmt.money(original.amount, cents: true)) never right?",
+            .confirmationDialog("Did the price change, or was \(Fmt.money(original.amount(on: today), cents: true)) never right?",
                                 isPresented: $askPrice, titleVisibility: .visible) {
                 if let next = nextRenewal {
-                    Button("It is \(Fmt.money(draft.amount, cents: true)) from \(Fmt.shortDate(next))") { commit(newPriceFrom: next) }
+                    Button("It is \(Fmt.money(price, cents: true)) from \(Fmt.monthDay(next))") { commit(newPriceFrom: next) }
                 }
-                Button("It was always \(Fmt.money(draft.amount, cents: true))") { commit(newPriceFrom: nil) }
+                Button("It was always \(Fmt.money(price, cents: true))") { commit(newPriceFrom: nil) }
             } message: {
                 Text("A new price from the next charge leaves earlier months at the old price.")
             }
@@ -170,26 +222,36 @@ struct SubscriptionEditor: View {
         }
     }
 
+    private func timeRow(_ label: String, _ amount: Double) -> some View {
+        HStack {
+            Text(label)
+            Spacer()
+            Text(Fmt.money(amount, cents: true)).foregroundStyle(Theme.sub).monospacedDigit()
+        }
+    }
+
     private func delete() {
-        store.config.repeating?.removeAll { $0.id == draft.id }
+        store.config.repeating?.removeAll { $0.id == original.id }
         dismiss()
     }
 
     /// Ends it today: nothing more is charged, and everything it charged so far stays where it was.
     private func cancelNow() {
-        var list = store.config.repeating ?? []
-        if let i = list.firstIndex(where: { $0.id == original.id }) {
-            list[i].end = Day.iso(Day.today())
-            store.config.repeating = list
-        }
+        var ended = original
+        ended.end = Day.iso(today)
+        store.save(ended)
         dismiss()
     }
 
     private func save() {
-        guard draft.amount > 0 else { problem = "Type the amount it charges."; return }
-        guard !draft.category.isEmpty else { problem = "Choose the category it counts under."; return }
+        guard price > 0 else { problem = "Type the amount it charges."; return }
+        guard categories.contains(draft.category) else { problem = "Choose the category it counts under."; return }
+        if hasEnd, let end = Day.parse(draft.end) ?? Optional(today), let first = Day.parse(draft.start), end < first {
+            problem = "It ends before its first charge."
+            return
+        }
         // A different amount on something that has charged before: ask whether the price went up or the old one was wrong.
-        if nextRenewal != nil && original.amount > 0 && abs(original.amount - draft.amount) > 0.004 {
+        if nextRenewal != nil && priceChanged && !(newRhythm && keepPast) {
             askPrice = true
             return
         }
@@ -198,25 +260,34 @@ struct SubscriptionEditor: View {
 
     private func commit(newPriceFrom next: Int?) {
         var item = draft
-        if !hasEnd { item.end = nil } else if item.end == nil { item.end = Day.iso(Day.today()) }
+        if !hasEnd { item.end = nil } else if item.end == nil { item.end = Day.iso(today) }
         if (item.name ?? "").trimmingCharacters(in: .whitespaces).isEmpty { item.name = nil }
-        var list = store.config.repeating ?? []
-        if let next, let i = list.firstIndex(where: { $0.id == item.id }) {
-            // The old price ends the day before the next charge, and a copy at the new price starts on it.
-            var old = item
-            old.amount = original.amount
-            old.end = Day.iso(next - 1)
-            list[i] = old
+        let value = Typed.cents(price)
+        if newRhythm && keepPast {
+            // The old one ends the day before, and the same subscription goes on the new way from that day.
+            let start = Day.from(switchOn)
             var fresh = item
             fresh.id = UUID()
-            fresh.start = Day.iso(next)
-            list.append(fresh)
-        } else if let i = list.firstIndex(where: { $0.id == item.id }) {
-            list[i] = item
-        } else {
-            list.append(item)
+            fresh.start = Day.iso(start)
+            fresh.amount = value
+            fresh.changes = nil
+            var old = original
+            old.name = item.name
+            old.category = item.category
+            old.end = Day.iso(start - 1)
+            store.save(old)
+            store.save(fresh)
+            dismiss()
+            return
         }
-        store.config.repeating = list
+        if priceChanged {
+            if let next {
+                item.changes = (item.changes ?? []).filter { (Day.parse($0.from) ?? next) < next } + [AmountChange(from: Day.iso(next), amount: value)]
+            } else {
+                AmountChange.correct(&item.amount, &item.changes, on: today, to: value)
+            }
+        }
+        store.save(item)
         dismiss()
     }
 }

@@ -28,11 +28,28 @@ enum SpendingSign: String, CaseIterable, Identifiable {
 
 enum ImportStatus: Equatable {
     case add
+    case updates      // the bill was ticked off before; the bank's date and amount go into that entry
     case needsCategory
     case skipped
     case onSetup
     case alreadyThere
     case maybeThere   // the same amount was logged by hand within a few days
+}
+
+/// One bank row with what would happen to it.
+struct ImportLine: Identifiable {
+    let row: BankRow
+    var category: String? = nil
+    var group: MoneyGroup? = nil
+    var status: ImportStatus
+    var logged = 0.0
+    var near: Int? = nil       // the day of the hand-logged entry this row looks like
+    var slot: Slot? = nil      // the one date of its line or subscription this row is the real payment for
+    var replaces: UUID? = nil  // the ticked entry the row's date and amount go into
+    var was: Double? = nil     // the amount that entry had
+    var id: Int { row.id }
+
+    var goesIn: Bool { status == .add || status == .updates }
 }
 
 /// Reads a bank's CSV download the way the spreadsheet's Bank Import tab does.
@@ -329,5 +346,145 @@ enum BankImport {
     /// other line, is positive; a refund comes out negative.
     static func loggedAmount(_ signed: Double, group: MoneyGroup) -> Double {
         ((group == .income ? signed : -signed) * 100).rounded() / 100
+    }
+
+    // MARK: What to do with each row
+
+    static func note(_ row: BankRow) -> String { String(row.description.prefix(60)) }
+
+    private static func cents(_ v: Double) -> Int { Int((max(-1e12, min(1e12, v)) * 100).rounded()) }
+
+    /// The bank's own words for a row. Kept on the entry, so the same row is known again whatever is edited.
+    static func signature(_ row: BankRow) -> String { "\(Day.iso(row.day ?? 0))|\(note(row))|\(cents(row.amount ?? 0))" }
+
+    /// A subscription whose name is in the row and whose price is about right files the row by itself.
+    private static func subscriptionCategory(_ row: BankRow, _ model: BudgetModel) -> String? {
+        guard let day = row.day, let amount = row.amount, amount < 0 else { return nil }
+        let text = row.description.lowercased()
+        for r in model.rep where model.cat(r.name) != nil {
+            let price = r.amount(on: day)
+            if let title = r.label, title != r.name, price > 0, abs(-amount - price) <= max(1, price * 0.15),
+               Engine.names(title, in: text) { return r.name }
+        }
+        return nil
+    }
+
+    /// Works out what each row is: new, already in the log, the real payment for a date that counts itself, or
+    /// one that still needs a category. `leftOut` and `forced` hold the rows someone decided about by hand.
+    static func review(_ rows: [BankRow], picks: [Int: String], leftOut: Set<Int>, forced: Set<Int>,
+                       entries: [Entry], model: BudgetModel) -> [ImportLine] {
+        let config = model.cfg
+        let start = Day.parse(config.start)
+        // Each entry can account for one row only: two coffees at one price on one day are two rows.
+        var known: [String: Int] = [:]
+        var older: [String: [UUID]] = [:]              // imported before the bank's own row was kept
+        var byHand: [Int: [(day: Int, id: UUID)]] = [:]
+        var planned: [String: [Entry]] = [:]           // ticked off at the planned amount, or skipped
+        for e in entries {
+            if let bank = e.bank {
+                known[bank, default: 0] += 1
+                continue
+            }
+            older["\(e.date)|\(e.note)|\(cents(e.amount))", default: []].append(e.id)
+            guard let day = Day.parse(e.date), let group = config.group(of: e.category) else { continue }
+            if Day.parse(e.covers) != nil && (e.source == Entry.ticked || e.amount == 0) { planned[e.category, default: []].append(e) }
+            if e.source != Entry.fromBank && e.amount != 0 {
+                byHand[cents(group == .income ? e.amount : -e.amount), default: []].append((day, e.id))
+            }
+        }
+        var used = Set<UUID>()
+        var taken = Set<Slot>()
+        let rules = config.rules ?? []
+
+        func one(_ row: BankRow) -> ImportLine {
+            let raw = signature(row)
+            if let n = known[raw], n > 0 {
+                known[raw] = n - 1
+                return ImportLine(row: row, status: .alreadyThere)
+            }
+            let day = row.day ?? 0
+            let signed = row.amount ?? 0
+            let insist = forced.contains(row.id)
+            var category = category(for: row, picks: picks, rows: rows, rules: rules) ?? subscriptionCategory(row, model)
+            if leftOut.contains(row.id) || category == skip { return ImportLine(row: row, category: skip, status: .skipped) }
+            let group = category.flatMap { config.group(of: $0) }
+            if group == nil { category = nil }
+            var line = ImportLine(row: row, category: category, group: group, status: .needsCategory)
+
+            if let category, let group {
+                line.logged = loggedAmount(signed, group: group)
+                let old = older["\(Day.iso(day))|\(note(row))|\(cents(line.logged))"] ?? []
+                if let id = old.first(where: { !used.contains($0) }) {
+                    used.insert(id)
+                    line.status = .alreadyThere
+                    return line
+                }
+                // A bill ticked off before the bank showed it: same payment, now with the real date and amount.
+                if !insist && line.logged > 0 {
+                    let close = (planned[category] ?? []).filter { e in
+                        guard !used.contains(e.id), let due = Day.parse(e.covers), let on = Day.parse(e.date) else { return false }
+                        let near = min(abs(due - day), abs(on - day)) <= 10
+                        if e.amount == 0 { return near && abs(due - day) <= 5 }
+                        return near && abs(e.amount - line.logged) <= max(1, e.amount * 0.5)
+                    }
+                    let best = close.min { a, b in
+                        let x = abs(a.amount - line.logged), y = abs(b.amount - line.logged)
+                        if abs(x - y) > 0.004 { return x < y }
+                        return abs((Day.parse(a.covers) ?? 0) - day) < abs((Day.parse(b.covers) ?? 0) - day)
+                    }
+                    if let best {
+                        used.insert(best.id)
+                        line.status = .updates
+                        line.replaces = best.id
+                        line.was = best.amount
+                        line.near = Day.parse(best.covers)
+                        return line
+                    }
+                }
+            }
+            // The bank's row for something typed in by hand has other words and often a date a day or two later,
+            // so it is matched on the amount and a few days either side.
+            if !insist {
+                let close = (byHand[cents(signed)] ?? []).filter { !used.contains($0.id) && abs($0.day - day) <= 3 }
+                if let match = close.min(by: { abs($0.day - day) < abs($1.day - day) }) {
+                    used.insert(match.id)
+                    line.status = .maybeThere
+                    line.near = match.day
+                    return line
+                }
+            }
+            guard let category, line.group != nil else { return line }
+            // A row for a line or subscription with dates of its own is the real payment for the nearest open one.
+            if line.logged > 0 {
+                line.slot = Engine.likelySlot(model, category, near: day, amount: line.logged, text: row.description, taken: taken)
+            }
+            if let slot = line.slot {
+                taken.insert(slot)
+            } else if !insist, let start, day >= start, config.countsItself(category, on: day) {
+                // Setup counts this line already and no date of it is near: adding the row would count it twice.
+                line.status = .onSetup
+                return line
+            }
+            line.status = .add
+            return line
+        }
+        return rows.map(one)
+    }
+
+    /// The entry a row becomes, or the changed one when it goes into an entry that was there already.
+    static func entry(for line: ImportLine, account: String, existing: Entry?) -> Entry? {
+        guard let day = line.row.day else { return nil }
+        if line.status == .updates, var e = existing {
+            e.date = Day.iso(day)
+            e.amount = line.logged
+            e.note = note(line.row)
+            e.account = account
+            e.source = Entry.fromBank
+            e.bank = signature(line.row)
+            return e
+        }
+        guard line.status == .add, let category = line.category else { return nil }
+        return Entry(date: Day.iso(day), category: category, amount: line.logged, note: note(line.row), account: account,
+                     covers: line.slot.map { Day.iso($0.day) }, sub: line.slot?.sub, source: Entry.fromBank, bank: signature(line.row))
     }
 }

@@ -35,14 +35,20 @@ struct RootView: View {
     @EnvironmentObject var store: Store
     @State private var sheet: SheetKind?
     @State private var tab = "home"
+    @State private var toolPath: [String] = []
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         TabView(selection: $tab) {
-            page { HomeView() }.tabItem { Label("Home", systemImage: "house") }.tag("home")
+            page {
+                HomeView(onSetup: { tab = "setup" }, onTool: { tool in
+                    toolPath = [tool]
+                    tab = "tools"
+                })
+            }.tabItem { Label("Home", systemImage: "house") }.tag("home")
             page { ActivityView(onEdit: { sheet = .edit($0) }) }.tabItem { Label("Activity", systemImage: "list.bullet") }.tag("activity")
             page { PlanView() }.tabItem { Label("Plan", systemImage: "chart.bar") }.tag("plan")
-            ToolsView().tabItem { Label("Tools", systemImage: "square.grid.2x2") }.tag("tools")
+            ToolsView(path: $toolPath).tabItem { Label("Tools", systemImage: "square.grid.2x2") }.tag("tools")
             SetupView().tabItem { Label("Setup", systemImage: "slider.horizontal.3") }.tag("setup")
         }
         #if DEBUG
@@ -54,6 +60,12 @@ struct RootView: View {
         #endif
         .onChange(of: phase) { _, now in
             if now == .active { store.wake() }
+        }
+        .alert(store.trouble?.title ?? "", isPresented: Binding(get: { store.trouble != nil }, set: { if !$0 { store.trouble = nil } }),
+               presenting: store.trouble) { _ in
+            Button("OK") { store.trouble = nil }
+        } message: { t in
+            Text(t.text)
         }
         .sheet(item: $sheet) { kind in
             switch kind {

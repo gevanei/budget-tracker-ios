@@ -3,17 +3,20 @@ import SwiftUI
 struct Card<Content: View>: View {
     var title: String?
     var trailing: String?
+    var action: (() -> Void)?
     var content: Content
 
-    init(title: String? = nil, trailing: String? = nil, @ViewBuilder content: () -> Content) {
+    /// With an `action`, the small text at the end of the heading is a link to more.
+    init(title: String? = nil, trailing: String? = nil, action: (() -> Void)? = nil, @ViewBuilder content: () -> Content) {
         self.title = title
         self.trailing = trailing
+        self.action = action
         self.content = content()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let title { SectionTitle(title: title, trailing: trailing) }
+            if let title { SectionTitle(title: title, trailing: trailing, action: action) }
             VStack(alignment: .leading, spacing: 10) { content }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -26,12 +29,25 @@ struct Card<Content: View>: View {
 struct SectionTitle: View {
     var title: String
     var trailing: String?
+    var action: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title).font(Theme.display(20)).foregroundStyle(Theme.ink)
+            Text(title).font(Theme.display(20)).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
             Spacer()
-            if let trailing { Text(trailing).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit() }
+            if let trailing, let action {
+                Button(action: action) {
+                    HStack(spacing: 3) {
+                        Text(trailing)
+                        Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+                    }
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Theme.accent)
+                    .padding(.vertical, 6).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else if let trailing {
+                Text(trailing).font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).monospacedDigit()
+            }
         }
         .padding(.horizontal, 4)
         .padding(.top, 6)
@@ -42,11 +58,12 @@ struct Meter: View {
     var value: Double
     var color: Color
     var height: CGFloat = 6
+    var track: Color = Theme.line
 
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.line)
+                Capsule().fill(track)
                 Capsule().fill(color.gradient).frame(width: geo.size.width * CGFloat(max(0, min(1, value))))
             }
         }
@@ -305,6 +322,19 @@ private struct TabBarShelf: ViewModifier {
 
 extension View {
     func tabBarShelf() -> some View { modifier(TabBarShelf()) }
+
+    /// A Done key over the number pad, which has no key of its own to put it away.
+    func doneKey() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+                }
+                .fontWeight(.semibold)
+            }
+        }
+    }
 }
 
 /// A dark block for a screen's headline figure.

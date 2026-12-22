@@ -4,6 +4,7 @@ import Charts
 struct ActivityView: View {
     @EnvironmentObject var store: Store
     var onEdit: (Entry) -> Void
+    @State private var chosen: Due?
 
     private struct DayGroup: Identifiable {
         let day: Int
@@ -35,14 +36,16 @@ struct ActivityView: View {
                 }
                 ForEach(groups) { g in dayCard(g, s) }
                 Card(title: "Counted automatically", trailing: "from Setup") {
-                    Rows(data: s.counted, empty: "Nothing has counted itself yet this month") { o in
-                        countedRow(o, s)
+                    Rows(data: s.counted, empty: "Nothing has counted itself yet this month") { d in
+                        // Tapping one says it was a different amount, or that it did not happen.
+                        Button { chosen = d } label: { countedRow(d, s) }.buttonStyle(.plain)
                     }
                 }
             }
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 32)
         }
+        .dueActions($chosen)
     }
 
     // MARK: Six months at a glance
@@ -128,36 +131,17 @@ struct ActivityView: View {
             .padding(.top, 4)
             Card {
                 Rows(data: g.entries, empty: "") { e in
-                    Button { onEdit(e) } label: { entryRow(e, s) }.buttonStyle(.plain)
+                    Button { onEdit(e) } label: { EntryRow(entry: e, snapshot: s) }.buttonStyle(.plain)
                 }
             }
         }
     }
 
-    private func entryRow(_ e: Entry, _ s: Snapshot) -> some View {
-        let known = store.group(of: e.category)
-        let group = known ?? .expenses
-        let hasNote = !e.note.isEmpty
-        var second = known == nil ? "\(e.category) · not on Setup, so not counted" : (hasNote ? e.category : e.account)
-        // An entry that is the real payment for one date of a line says which date.
-        if known != nil, let due = Day.parse(e.covers), s.model.settled(e.category).contains(where: { $0.due == due }) {
-            let which = "for \(Fmt.when(due, today: s.today))"
-            second = second.isEmpty ? which : "\(second) · \(which)"
-        }
-        return IconRow(symbol: Icons.symbol(for: e.category, group: group), group: group,
-                       title: hasNote ? BankImport.tidy(e.note) : e.category, subtitle: second,
-                       subtitleColor: known == nil ? Theme.accent : Theme.sub) {
-            RowAmount(value: e.amount, cents: true, prefix: group == .income ? "+" : "",
-                      color: group == .income ? Theme.deep(.income) : Theme.ink)
-        }
-    }
-
-    private func countedRow(_ o: Occurrence, _ s: Snapshot) -> some View {
-        let group = s.model.cat(o.name)?.group ?? .bills
-        return IconRow(symbol: Icons.symbol(for: o.name, group: group), group: group, title: o.name,
-                       subtitle: Fmt.when(o.d, today: s.today)) {
-            RowAmount(value: o.a, cents: true, prefix: group == .income ? "+" : "",
-                      color: group == .income ? Theme.deep(.income) : Theme.ink)
+    private func countedRow(_ d: Due, _ s: Snapshot) -> some View {
+        IconRow(symbol: Icons.symbol(for: d.name, group: d.group), group: d.group, title: d.name,
+                subtitle: (d.name == d.category ? "" : "\(d.category) · ") + Fmt.when(d.day, today: s.today)) {
+            RowAmount(value: d.amount, cents: true, prefix: d.group == .income ? "+" : "",
+                      color: d.group == .income ? Theme.deep(.income) : Theme.ink)
         }
     }
 }

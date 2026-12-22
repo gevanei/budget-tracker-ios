@@ -267,6 +267,17 @@ enum Fmt {
         return t.y == Day.ymd(Day.today()).y ? short : "\(short), \(t.y)"
     }
 
+    /// "1st", "22nd", "15th".
+    static func ordinal(_ n: Int) -> String {
+        if (11...13).contains(n % 100) { return "\(n)th" }
+        switch n % 10 {
+        case 1: return "\(n)st"
+        case 2: return "\(n)nd"
+        case 3: return "\(n)rd"
+        default: return "\(n)th"
+        }
+    }
+
     static func shortDate(_ day: Int) -> String {
         let t = Day.ymd(day)
         return "\(months[t.m - 1].prefix(3)) \(t.d), \(t.y)"

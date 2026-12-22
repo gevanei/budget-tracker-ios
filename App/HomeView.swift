@@ -2,25 +2,57 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var store: Store
+    var onSetup: () -> Void = {}
+    var onTool: (String) -> Void = { _ in }
+    @State private var chosen: Due?
+    @State private var open: LineName?
 
     var body: some View {
         let s = store.snapshot
         ScrollView {
             VStack(spacing: Theme.gap) {
-                if !store.isSetUp {
-                    Card {
-                        Text("Nothing is set up yet. Open the Setup tab, type your income and bills, and this page fills itself in.")
-                            .foregroundStyle(Theme.ink)
-                    }
+                if !store.isSetUp && store.entries.isEmpty {
+                    welcome
+                } else {
+                    hero(s)
+                    inAndOut(s)
+                    comingUp(s)
+                    topSpending(s)
+                    goals(s)
                 }
-                hero(s)
-                inAndOut(s)
-                comingUp(s)
-                topSpending(s)
-                goals(s)
             }
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 32)
+        }
+        .dueActions($chosen)
+        .sheet(item: $open) { LineSheet(name: $0.id) }
+    }
+
+    // MARK: A new phone
+
+    private var welcome: some View {
+        VStack(spacing: Theme.gap) {
+            HeroCard {
+                Overline(text: "WELCOME")
+                Text("See what is left to spend").font(Theme.display(34)).foregroundStyle(Theme.onHero)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Type in what comes in and what goes out once. After that the app counts it for you.")
+                    .font(.subheadline).foregroundStyle(Theme.onHero.opacity(0.7))
+            }
+            Card(title: "Three things to start") {
+                VStack(spacing: 0) {
+                    IconRow(symbol: Icons.group(.income), group: .income, title: "Your income", subtitle: "how much, and on which day") { EmptyView() }
+                    Divider().overlay(Theme.line).padding(.leading, 48)
+                    IconRow(symbol: Icons.group(.bills), group: .bills, title: "Your bills", subtitle: "they count themselves on their day") { EmptyView() }
+                    Divider().overlay(Theme.line).padding(.leading, 48)
+                    IconRow(symbol: Icons.group(.expenses), group: .expenses, title: "A budget for spending", subtitle: "groceries, gas, eating out") { EmptyView() }
+                }
+            }
+            Button(action: onSetup) { Text("Open Setup").font(.headline).frame(maxWidth: .infinity, minHeight: 52) }
+                .accentSurface()
+                .padding(.top, 4)
+            Text("Everything stays on this iPhone. Coming from another phone? Load its backup file at the bottom of Setup.")
+                .font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -114,13 +146,16 @@ struct HomeView: View {
     // MARK: Coming up
 
     private func comingUp(_ s: Snapshot) -> some View {
-        Card(title: "Coming up") {
-            Rows(data: Array(s.upcoming.prefix(4)), empty: "No bills or debts set up yet") { u in
-                IconRow(symbol: Icons.symbol(for: u.name, group: u.group), group: u.group, title: u.name,
-                        subtitle: "due \(Fmt.when(u.when, today: s.today))",
-                        subtitleColor: u.when - s.today <= 1 ? Theme.accent : Theme.sub) {
-                    RowAmount(value: u.amount)
+        Card(title: "Coming up", trailing: s.upcoming.isEmpty ? nil : "All bills", action: { onTool("bills") }) {
+            Rows(data: Array(s.upcoming.prefix(4)), empty: "Nothing to pay is set up yet") { d in
+                Button { chosen = d } label: {
+                    IconRow(symbol: Icons.symbol(for: d.name, group: d.group), group: d.group, title: d.name,
+                            subtitle: (d.isLate(today: s.today) ? "was due " : "due ") + Fmt.when(d.day, today: s.today),
+                            subtitleColor: d.day - s.today <= 1 ? Theme.accent : Theme.sub) {
+                        RowAmount(value: d.amount, cents: d.amount != d.amount.rounded())
+                    }
                 }
+                .buttonStyle(.plain)
             }
         }
     }
@@ -140,7 +175,9 @@ struct HomeView: View {
             } else {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
-                        ForEach(top) { l in tile(l) }
+                        ForEach(top) { l in
+                            Button { open = LineName(id: l.name) } label: { tile(l) }.buttonStyle(.plain)
+                        }
                     }
                     .padding(.horizontal, Theme.margin)
                 }
@@ -184,23 +221,25 @@ struct HomeView: View {
             } else {
                 VStack(spacing: 4) {
                     ForEach(goals) { g in
-                        VStack(spacing: 6) {
+                        Button { open = LineName(id: g.name) } label: { VStack(spacing: 6) {
                             IconRow(symbol: Icons.symbol(for: g.name, group: .savings), group: .savings, title: g.name,
                                     subtitle: g.target > 0 ? "\(Fmt.percent(g.pct ?? 0)) of \(Fmt.money(g.target))" : "no target set") {
                                 RowAmount(value: g.total)
                             }
                             if g.target > 0 { Meter(value: g.pct ?? 0, color: Theme.color(.savings), height: 4).padding(.leading, 48) }
-                        }
+                        } }
+                        .buttonStyle(.plain)
                         .padding(.bottom, 6)
                     }
                     if !s.balances.debts.isEmpty {
-                        VStack(spacing: 6) {
+                        Button { onTool("payoff") } label: { VStack(spacing: 6) {
                             IconRow(symbol: "creditcard.fill", group: .debt, title: "Debt left to pay",
                                     subtitle: s.balances.paidOff.map { "\(Fmt.percent($0)) paid off" }) {
                                 RowAmount(value: s.balances.owed)
                             }
                             Meter(value: s.balances.paidOff ?? 0, color: Theme.color(.debt), height: 4).padding(.leading, 48)
-                        }
+                        } }
+                        .buttonStyle(.plain)
                     }
                 }
             }

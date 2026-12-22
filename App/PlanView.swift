@@ -1,8 +1,12 @@
 import SwiftUI
 import Charts
 
+/// The line a sheet is open on.
+struct LineName: Identifiable { let id: String }
+
 struct PlanView: View {
     @EnvironmentObject var store: Store
+    @State private var open: LineName?
 
     private struct Slice: Identifiable {
         let id: String
@@ -27,6 +31,7 @@ struct PlanView: View {
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 32)
         }
+        .sheet(item: $open) { LineSheet(name: $0.id) }
     }
 
     // MARK: Where the month's money went
@@ -80,13 +85,15 @@ struct PlanView: View {
     // MARK: One card per group
 
     private func groupCard(_ g: MoneyGroup, _ mv: MonthView) -> some View {
-        let lines = mv.lines.filter { $0.group == g && ($0.plan > 0 || $0.actual > 0) }
+        let lines = mv.lines.filter { $0.group == g && ($0.plan > 0 || abs($0.actual) > 0.004) }
         let actual = mv.actual[g] ?? 0
         let plan = mv.plan[g] ?? 0
         return Card(title: g.label, trailing: "\(Fmt.money(actual)) of \(Fmt.money(plan))") {
             Meter(value: plan > 0 ? actual / plan : 0, color: Theme.color(g), height: 6)
                 .padding(.bottom, 2)
-            Rows(data: lines, empty: "Nothing set up here") { l in lineRow(l) }
+            Rows(data: lines, empty: "Nothing set up here") { l in
+                Button { open = LineName(id: l.name) } label: { lineRow(l) }.buttonStyle(.plain)
+            }
         }
     }
 

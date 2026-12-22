@@ -45,6 +45,7 @@ struct PayoffView: View {
                     .font(.footnote).foregroundStyle(Theme.sub).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+        .doneKey()
         .scrollDismissesKeyboard(.immediately)
         .navigationTitle("Debt payoff")
         .navigationBarTitleDisplayMode(.inline)

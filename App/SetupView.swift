@@ -15,12 +15,31 @@ struct SetupView: View {
         let id: UUID
         let name: String
         let logged: Int
+        let subs: Int
         let canStop: Bool
+
+        var message: String {
+            var words = group == .expenses
+                ? (logged > 0 ? "\(logged) logged \(logged == 1 ? "entry uses" : "entries use") this category. Without it they are no longer counted in any month." : "")
+                : (logged > 0 || canStop ? "Deleting it takes it out of the months it was already counted in, which changes their totals." : "")
+            if subs > 0 {
+                words += (words.isEmpty ? "" : " ") + "\(subs) \(subs == 1 ? "subscription counts" : "subscriptions count") under it and would stop counting until you move \(subs == 1 ? "it" : "them")."
+            }
+            return words
+        }
     }
 
     var body: some View {
         NavigationStack {
             Form {
+                if !store.config.repeatedNames.isEmpty {
+                    Section {
+                        Label("More than one line is called \(store.config.repeatedNames.joined(separator: " or ")). Only the first one is counted, so give the other another name.",
+                              systemImage: "exclamationmark.circle.fill")
+                            .font(.subheadline).foregroundStyle(Theme.accent)
+                    }
+                    .setupRows()
+                }
                 Section {
                     DatePicker("Count things from", selection: dateBinding(\.start), displayedComponents: .date)
                 } footer: {
@@ -35,22 +54,31 @@ struct SetupView: View {
                             TextField("Category", text: $e.name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)
                             Spacer()
                             Text("$").foregroundStyle(Theme.sub)
-                            AmountField(value: $e.budget, grouped: true).frame(width: 76)
+                            AmountField(value: budget($e), grouped: true).frame(width: 76)
                                 .font(.body.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink)
                         }
                     }
                     .onDelete { offsets in askDelete(.expenses, offsets) }
-                    addButton { store.config.expenses.append(ExpenseCategory(name: "New category")) }
+                    addButton { store.config.expenses.append(ExpenseCategory(name: store.config.freeName("New category"))) }
                 } header: {
-                    sectionHeader(.expenses, total: store.config.expenses.reduce(0) { $0 + $1.budget })
+                    sectionHeader(.expenses, total: store.config.expenses.reduce(0) { $0 + $1.budget(on: Day.today()) })
                 } footer: {
-                    Text("A monthly budget for each kind of everyday spending.")
+                    Text("A monthly budget for each kind of everyday spending. A new amount counts from this month on; earlier months keep theirs.")
                 }
                 .setupRows()
                 ForEach([MoneyGroup.savings, .debt]) { g in itemSection(g) }
                 Section {
                     DatePicker("Balances are as of", selection: dateBinding(\.asof), displayedComponents: .date)
                     Toggle("Roll unspent money into next month", isOn: $store.config.rollover)
+                    NavigationLink {
+                        AccountsView()
+                    } label: {
+                        HStack {
+                            Text("Accounts")
+                            Spacer()
+                            Text("\(store.config.accounts.count)").foregroundStyle(Theme.sub).monospacedDigit()
+                        }
+                    }
                 } header: {
                     sectionTitle("Options")
                 } footer: {
@@ -67,6 +95,9 @@ struct SetupView: View {
                         if case .success = result { store.notice = "Backup saved." }
                     }
                     Button("Load a backup or setup file") { importing = true }
+                    if store.before != nil {
+                        Button("Put back what was here before") { store.putBack() }
+                    }
                     Button("Clear everything and start over", role: .destructive) { confirmReset = true }
                 } footer: {
                     Text(store.notice ?? "Everything stays on this iPhone. Nothing is sent anywhere. A backup file holds your setup and every entry, for a new phone or to undo a mistake.")
@@ -79,34 +110,25 @@ struct SetupView: View {
             .background(Backdrop())
             .tabBarShelf()
             .scrollDismissesKeyboard(.immediately)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("Done") {
-                        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                    }
-                }
-            }
+            .doneKey()
+            .onDisappear { store.notice = nil }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
                 if case .success(let url) = result { store.importSetup(from: url) }
             }
             .confirmationDialog("Clear all setup and every logged entry?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Clear everything", role: .destructive) {
-                    store.config = Config.starter(today: Day.today())
-                    store.entries = []
-                }
+                Button("Clear everything", role: .destructive) { store.clearEverything() }
+            } message: {
+                Text("Save a backup file first if you may want it again.")
             }
-            .confirmationDialog(doomed.map { "\($0.name) is part of earlier months" } ?? "",
+            .confirmationDialog(doomed.map { "Delete \($0.name)?" } ?? "",
                                 isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }),
                                 titleVisibility: .visible, presenting: doomed) { d in
                 if d.canStop {
-                    Button("Stop it from today and keep the past") { store.stop(d.group, id: d.id, from: Day.today()) }
+                    Button("Stop it from now on and keep the past") { store.stop(d.group, id: d.id) }
                 }
                 Button("Delete it from every month", role: .destructive) { store.remove(d.group, id: d.id) }
             } message: { d in
-                Text(d.group == .expenses
-                     ? "\(d.logged) logged \(d.logged == 1 ? "entry uses" : "entries use") this category. Without it they are no longer counted in any month."
-                     : "Deleting it takes it out of the months it was already counted in, which changes their totals.")
+                Text(d.message)
             }
             .confirmationDialog("Replace everything on this iPhone with this backup?",
                                 isPresented: Binding(get: { store.pendingBackup != nil },
@@ -126,8 +148,9 @@ struct SetupView: View {
             let list = store.config.expenses
             for i in offsets where i < list.count {
                 let logged = store.entries.filter { $0.category == list[i].name }.count
-                if logged > 0 && !list[i].name.isEmpty {
-                    doomed = Doomed(group: g, id: list[i].id, name: list[i].name, logged: logged, canStop: false)
+                let subs = subscriptions(under: list[i].name)
+                if logged + subs > 0 && !list[i].name.isEmpty {
+                    doomed = Doomed(group: g, id: list[i].id, name: list[i].name, logged: logged, subs: subs, canStop: false)
                 } else {
                     store.remove(g, id: list[i].id)
                 }
@@ -137,13 +160,24 @@ struct SetupView: View {
         let items = store.config.items(g)
         for i in offsets where i < items.count {
             let it = items[i]
-            if store.hasPast(it) {
+            let subs = subscriptions(under: it.name)
+            if store.hasPast(it) || subs > 0 {
                 let logged = store.entries.filter { $0.category == it.name }.count
-                doomed = Doomed(group: g, id: it.id, name: it.name, logged: logged, canStop: it.amount(on: today) > 0)
+                doomed = Doomed(group: g, id: it.id, name: it.name, logged: logged, subs: subs, canStop: it.amount(on: today) > 0)
             } else {
                 store.remove(g, id: it.id)
             }
         }
+    }
+
+    private func subscriptions(under name: String) -> Int {
+        name.isEmpty ? 0 : (store.config.repeating ?? []).filter { $0.category == name }.count
+    }
+
+    /// The budget of a category now. Typing a new one leaves earlier months as they were.
+    private func budget(_ e: Binding<ExpenseCategory>) -> Binding<Double> {
+        Binding(get: { e.wrappedValue.budget(on: Day.today()) },
+                set: { e.wrappedValue = e.wrappedValue.budgeting($0, today: Day.today(), start: Day.parse(store.config.start)) })
     }
 
     private func itemsBinding(_ g: MoneyGroup) -> Binding<[Item]> {
@@ -170,6 +204,8 @@ struct SetupView: View {
                             Text(Fmt.money(now, cents: now != now.rounded()))
                                 .fontWeight(.semibold).foregroundStyle(Theme.ink).monospacedDigit()
                             if it.freq != "Monthly" { Text(short(it.freq)).font(.caption).foregroundStyle(Theme.sub) }
+                        } else if it.everUsed, let next = (it.changes ?? []).filter({ $0.amount > 0 && (Day.parse($0.from) ?? 0) > Day.today() }).map({ $0.from }).min() {
+                            Text("from \(Day.parse(next).map { Fmt.monthDay($0) } ?? next)").font(.subheadline).foregroundStyle(Theme.sub)
                         } else {
                             Text(it.everUsed ? "Stopped" : "Not used").font(.subheadline).foregroundStyle(Theme.sub)
                         }
@@ -177,7 +213,7 @@ struct SetupView: View {
                 }
             }
             .onDelete { offsets in askDelete(g, offsets) }
-            addButton { store.config.groups[g.rawValue, default: []].append(Item(name: "New \(singular(g))")) }
+            addButton { store.config.groups[g.rawValue, default: []].append(Item(name: store.config.freeName("New \(singular(g))"))) }
         } header: {
             sectionHeader(g, total: store.config.items(g).reduce(0) { $0 + monthly($1) })
         }
@@ -267,21 +303,24 @@ struct AmountField: View {
     var scale = 1.0
     /// Show thousands separators when the box is not being typed in.
     var grouped = false
+    /// Can be below zero, like an overdrawn account. The number pad has no minus sign, so these get another keyboard.
+    var signed = false
     @State private var text = ""
     @FocusState private var focused: Bool
 
     var body: some View {
         TextField("0", text: $text)
-            .keyboardType(.decimalPad)
+            .keyboardType(signed ? .numbersAndPunctuation : .decimalPad)
+            .submitLabel(.done)
             .multilineTextAlignment(.trailing)
             .focused($focused)
             .onAppear { text = shown(value * scale) }
             .onChange(of: text) { _, newText in
-                let v = Self.parse(newText) / scale
+                let v = parse(newText) / scale
                 if abs(v - value) > 0.0000001 { value = v }
             }
             .onChange(of: value) { _, newValue in
-                if !focused && abs(Self.parse(text) - newValue * scale) > 0.0000001 { text = shown(newValue * scale) }
+                if !focused && abs(parse(text) - newValue * scale) > 0.0000001 { text = shown(newValue * scale) }
             }
             .onChange(of: focused) { _, isFocused in
                 if grouped && !isFocused { text = shown(value * scale) }
@@ -293,16 +332,15 @@ struct AmountField: View {
         return Self.show(v)
     }
 
-    static func parse(_ s: String) -> Double {
-        let cleaned = s.replacingOccurrences(of: ",", with: "").replacingOccurrences(of: "$", with: "")
-            .trimmingCharacters(in: .whitespaces)
-        return Double(cleaned) ?? 0
+    private func parse(_ s: String) -> Double {
+        let v = Typed.number(s) ?? 0
+        return signed ? v : max(0, v)
     }
 
     static func show(_ v: Double) -> String {
         if v == 0 { return "" }
-        let r = (v * 100).rounded() / 100
-        return r == r.rounded() ? String(Int(r)) : String(format: "%.2f", r)
+        let r = Typed.cents(v)
+        return String(format: r == r.rounded() ? "%.0f" : "%.2f", r)
     }
 }
 
@@ -332,6 +370,9 @@ struct ItemEditor: View {
     }
     @State private var mode: AmountMode = .direct
     @State private var changing = false
+    @State private var moving = false
+    /// Waiting for an answer: whether the line counts itself (or not) from now on, or always should have.
+    @State private var askAuto: Bool? = nil
 
     private var monthStart: String {
         let t = Day.ymd(Day.today())
@@ -381,7 +422,7 @@ struct ItemEditor: View {
                             .fontWeight(.semibold).foregroundStyle(Theme.ink).monospacedDigit()
                     }
                     Button("Change the amount") { changing = true }
-                    if now > 0 { Button("It has stopped") { stop() } }
+                    if now > 0 && !endsSoon { Button("It has stopped") { item = store.stopped(item) } }
                 } else {
                     HStack {
                         Text(amountLabel)
@@ -389,27 +430,53 @@ struct ItemEditor: View {
                         AmountField(value: $item.amount).frame(width: 130)
                     }
                 }
-                Picker("How often", selection: $item.freq) {
-                    ForEach(Engine.frequencies, id: \.self) { f in Text(f).tag(f) }
-                }
-                if item.freq == "Monthly" {
-                    Picker("Day of the month", selection: Binding(get: { item.day ?? 1 }, set: { item.day = $0; item.date = nil })) {
-                        ForEach(1...31, id: \.self) { d in Text("\(d)").tag(d) }
+                if mode == .locked {
+                    HStack {
+                        Text("When")
+                        Spacer()
+                        Text(Self.days(item.freq, item.day, item.date)).foregroundStyle(Theme.sub).multilineTextAlignment(.trailing)
                     }
+                    Button("Move it to other days") { moving = true }
                 } else {
-                    DatePicker("A date it happens",
-                               selection: Binding(get: { Day.parse(item.date).map(Day.date) ?? Date() },
-                                                  set: { item.date = Day.iso(Day.from($0)); item.day = nil }),
-                               displayedComponents: .date)
+                    Picker("How often", selection: $item.freq) {
+                        ForEach(Engine.frequencies, id: \.self) { f in Text(f).tag(f) }
+                    }
+                    if item.freq == "Monthly" {
+                        Picker("Day of the month", selection: Binding(get: { item.day ?? Day.parse(item.date).map { Day.ymd($0).d } ?? 1 },
+                                                                      set: { item.day = $0; item.date = nil })) {
+                            ForEach(1...31, id: \.self) { d in Text("\(d)").tag(d) }
+                        }
+                    } else {
+                        DatePicker("A date it happens",
+                                   selection: Binding(get: { Day.parse(item.date).map(Day.date) ?? Day.date(Day.today()) },
+                                                      set: { item.date = Day.iso(Day.from($0)); item.day = nil }),
+                                   displayedComponents: .date)
+                    }
                 }
-                Toggle("Counts itself", isOn: $item.auto)
+                Toggle("Counts itself", isOn: Binding(get: { askAuto ?? item.auto }, set: { on in
+                    if mode == .locked { askAuto = on } else { item.auto = on }
+                }))
             } footer: {
-                Text((item.freq == "Monthly"
-                      ? "Counts itself: the amount is counted on that day every month, so you never log it. Turn it off for anything you would rather log yourself."
-                      : "Pick one real date it happens, such as your next payday or the next due date. Every other date is worked out from it.")
-                     + (mode == .fresh ? " It is counted from the 1st of this month on, so earlier months stay as they were." : ""))
+                Text(footnote)
             }
             .setupRows()
+            if mode == .locked, let past = item.was, !past.isEmpty {
+                Section {
+                    ForEach(past.sorted { $0.until < $1.until }) { w in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Until " + (Day.parse(w.until).map { Fmt.shortDate($0) } ?? w.until))
+                            Text(Self.days(w.freq, w.day, w.date) + ((w.auto ?? item.auto) ? ", counted itself" : ", logged by you"))
+                                .font(.footnote).foregroundStyle(Theme.sub)
+                        }
+                    }
+                    .onDelete { _ in takeBackMove() }
+                } header: {
+                    Text("Earlier days")
+                } footer: {
+                    Text("Those months keep the days they had. Swipe to take the last change back.")
+                }
+                .setupRows()
+            }
             if mode != .fresh && !(item.changes ?? []).isEmpty {
                 Section {
                     HStack {
@@ -420,7 +487,7 @@ struct ItemEditor: View {
                     }
                     ForEach(sortedChanges) { c in
                         HStack {
-                            Text((c.amount > 0 ? "From " : "Stopped ") + (Day.parse(c.from).map { Fmt.shortDate($0) } ?? c.from))
+                            Text((c.amount > 0 ? "From " : ((Day.parse(c.from) ?? 0) > Day.today() ? "Stops " : "Stopped ")) + (Day.parse(c.from).map { Fmt.shortDate($0) } ?? c.from))
                             Spacer()
                             if c.amount > 0 {
                                 Text(Fmt.money(c.amount, cents: c.amount != c.amount.rounded())).foregroundStyle(Theme.sub).monospacedDigit()
@@ -464,7 +531,12 @@ struct ItemEditor: View {
         .navigationTitle(item.name.isEmpty ? group.label : item.name)
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: item.freq) { _, newValue in
-            if newValue != "Monthly" && item.date == nil { item.date = Day.iso(Day.today()) }
+            if newValue != "Monthly" && item.date == nil {
+                // The day it was on, coming up next, rather than today.
+                item.date = Day.iso(Engine.nextDate(Engine.prepItem(Item(name: item.name, amount: 1, day: item.day ?? 1), store.config,
+                                                                    year: store.year), from: Day.today()))
+                item.day = nil
+            }
         }
         .onAppear {
             let today = Day.ymd(Day.today())
@@ -474,25 +546,188 @@ struct ItemEditor: View {
             let onlyThisMonth = item.amount == 0 && changes.count == 1 && changes.first?.from == monthStart
             if startedEarlier && (!item.everUsed || onlyThisMonth) {
                 mode = .fresh
-            } else if item.everUsed && (startedEarlier || !changes.isEmpty) {
+            } else if item.everUsed && (startedEarlier || !changes.isEmpty || item.was != nil) {
                 mode = .locked
             } else {
                 mode = .direct
             }
         }
         .sheet(isPresented: $changing) { AmountChangeSheet(item: $item) }
+        .sheet(isPresented: $moving) { ScheduleSheet(item: $item) }
+        .confirmationDialog(askAuto == true ? "Count itself from now on?" : "Stop counting itself?",
+                            isPresented: Binding(get: { askAuto != nil }, set: { if !$0 { askAuto = nil } }), titleVisibility: .visible) {
+            if askAuto == true {
+                Button("From now on") { item = item.counting(itself: true, after: Day.today()) }
+                Button("In every earlier month too") { setAutoAlways(true) }
+            } else {
+                Button("From now on I log it myself") { item = item.counting(itself: false, after: Day.today()) }
+                Button("It never should have: take it out of earlier months") { setAutoAlways(false) }
+            }
+        } message: {
+            Text(askAuto == true ? "Earlier months hold what you logged yourself. Counting them as well would add it a second time."
+                 : "What it counted so far can stay, or be taken out.")
+        }
+        .doneKey()
+    }
+
+    private var footnote: String {
+        if mode == .locked {
+            return item.auto ? "It is counted on its day, so you never log it. Changes start from the date you pick, and earlier months stay as they were."
+                : "You log it yourself, or tick it off on the Bills list. Changes start from the date you pick, and earlier months stay as they were."
+        }
+        let how = item.freq == "Monthly"
+            ? "Counts itself: the amount is counted on that day every month, so you never log it. Turn it off for anything you would rather log yourself."
+            : "Pick one real date it happens, such as your next payday or the next due date. Every other date is worked out from it."
+        return how + (mode == .fresh ? " It is counted from the 1st of this month on, so earlier months stay as they were." : "")
+    }
+
+    /// "Monthly on the 15th", or "Every 2 weeks, next Dec 18".
+    static func days(_ freq: String, _ day: Int?, _ date: String?) -> String {
+        if freq == "Monthly" { return "Monthly on the \(Fmt.ordinal(day ?? Day.parse(date).map { Day.ymd($0).d } ?? 1))" }
+        guard let anchor = Day.parse(date) else { return freq }
+        if freq == "Weekly" || freq == "Every 2 weeks" {
+            let weekday = Fmt.dayHeader(anchor, today: anchor + 400).prefix(3)
+            return freq == "Weekly" ? "Weekly, on \(weekday)" : "Every 2 weeks, on \(weekday)"
+        }
+        return "\(freq), counted from \(Fmt.monthDay(anchor))"
+    }
+
+    /// Already down to stop on a later day.
+    private var endsSoon: Bool {
+        (item.changes ?? []).contains { $0.amount == 0 && (Day.parse($0.from) ?? 0) > Day.today() }
+    }
+
+    private func setAutoAlways(_ on: Bool) {
+        item.auto = on
+        item.was = item.was?.map { w in
+            var w = w
+            w.auto = on
+            return w
+        }
+    }
+
+    /// Goes back to the days before the last move.
+    private func takeBackMove() {
+        var past = (item.was ?? []).sorted { $0.until < $1.until }
+        guard let last = past.popLast() else { return }
+        var out = item
+        out.freq = last.freq
+        out.day = last.day
+        out.date = last.date
+        out.auto = last.auto ?? item.auto
+        out.was = past.isEmpty ? nil : past
+        item = out
     }
 
     private var sortedChanges: [AmountChange] {
         (item.changes ?? []).sorted { $0.from < $1.from }
     }
+}
 
-    /// Ends the line from today. Anything planned for later is dropped; everything earlier stays.
-    private func stop() {
-        let today = Day.today()
-        var changes = (item.changes ?? []).filter { (Day.parse($0.from) ?? today) < today }
-        changes.append(AmountChange(from: Day.iso(today), amount: 0))
-        item.changes = changes
+/// Other days for a line, from a date on, so the months before it keep the days they had.
+struct ScheduleSheet: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @Binding var item: Item
+    @State private var freq = "Monthly"
+    @State private var day = 1
+    @State private var first = 0
+    @State private var date = Date()
+    @State private var mistake = false
+    @State private var ready = false
+
+    private var monthly: Bool { freq == "Monthly" }
+    private var today: Int { Day.today() }
+    private var firstDay: Int { monthly ? first : Day.from(date) }
+
+    /// The line on the new days alone, as if it had always been on them.
+    private var plain: Item {
+        var it = item
+        it.was = nil
+        it.freq = freq
+        it.day = monthly ? day : nil
+        it.date = monthly ? nil : Day.iso(Day.from(date))
+        return it
+    }
+
+    private var result: Item {
+        if mistake {
+            var it = plain
+            it.was = item.was
+            return it
+        }
+        return store.reschedule(item, freq: freq, day: monthly ? day : nil, date: monthly ? nil : Day.iso(Day.from(date)), first: firstDay)
+    }
+
+    private func prep(_ it: Item) -> Prepared { Engine.prepItem(it, store.config, year: store.year) }
+
+    private var choices: [Int] {
+        var days = Engine.dates(prep(plain), from: today - 31, through: today + 100)
+        if !days.contains(first) && first > 0 { days.append(first) }
+        return days.sorted()
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("How often", selection: $freq) {
+                        ForEach(Engine.frequencies, id: \.self) { f in Text(f).tag(f) }
+                    }
+                    if monthly {
+                        Picker("Day of the month", selection: $day) {
+                            ForEach(1...31, id: \.self) { d in Text("\(d)").tag(d) }
+                        }
+                        if !mistake {
+                            Picker("First one on that day", selection: $first) {
+                                ForEach(choices, id: \.self) { d in Text(Fmt.monthDay(d)).tag(d) }
+                            }
+                        }
+                    } else {
+                        DatePicker(mistake ? "A date it happens" : "First one on the new days", selection: $date, displayedComponents: .date)
+                    }
+                    Toggle("The old days were a mistake", isOn: $mistake)
+                } footer: {
+                    Text(mistake ? "Every month is worked out again on the new days." : outcome)
+                }
+                .listRowBackground(Theme.card)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg.ignoresSafeArea())
+            .navigationTitle("Move it to other days")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        item = result
+                        dismiss()
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .onAppear {
+            if ready { return }
+            freq = item.freq
+            day = item.day ?? Day.parse(item.date).map { Day.ymd($0).d } ?? 1
+            date = Day.date(Engine.nextDate(prep(item), from: today + 1))
+            suggest()
+            ready = true
+        }
+        .onChange(of: day) { _, _ in if ready { suggest() } }
+        .onChange(of: freq) { _, _ in if ready { suggest() } }
+    }
+
+    /// The first date on the new days that does not come too soon after the last one on the old days.
+    private func suggest() {
+        first = Engine.firstAfterMove(from: prep(item), to: prep(plain), today: today)
+    }
+
+    private var outcome: String {
+        let last = Engine.dates(prep(result), from: firstDay - 400, through: firstDay - 1).last
+        let before = last.map { "The last one on the old days is \(Fmt.monthDay($0)). " } ?? ""
+        return before + "Then \(Fmt.monthDay(firstDay)) and on from there. Earlier months stay as they were."
     }
 }
 
@@ -501,7 +736,7 @@ struct AmountChangeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var item: Item
     @State private var amount: Double
-    @State private var from = Date()
+    @State private var from = Day.date(Day.today())
     @State private var mistake = false
 
     init(item: Binding<Item>) {
@@ -532,6 +767,7 @@ struct AmountChangeSheet: View {
             .scrollContentBackground(.hidden)
             .background(Theme.bg.ignoresSafeArea())
             .scrollDismissesKeyboard(.immediately)
+            .doneKey()
             .navigationTitle("Change the amount")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -544,22 +780,97 @@ struct AmountChangeSheet: View {
 
     private func save() {
         let value = max(0, (amount * 100).rounded() / 100)
-        var changes = item.changes ?? []
+        var out = item
         if mistake {
-            // Correct whichever amount is in force today: the latest change so far, or the first amount.
-            let today = Day.today()
-            var latest: Int? = nil
-            for (i, c) in changes.enumerated() {
-                guard let day = Day.parse(c.from), day <= today else { continue }
-                if latest == nil || c.from >= changes[latest!].from { latest = i }
-            }
-            if let latest { changes[latest].amount = value } else { item.amount = value }
+            AmountChange.correct(&out.amount, &out.changes, on: Day.today(), to: value)
         } else {
             let iso = Day.iso(Day.from(from))
-            changes.removeAll { $0.from == iso }
-            changes.append(AmountChange(from: iso, amount: value))
+            out.changes = (item.changes ?? []).filter { $0.from != iso } + [AmountChange(from: iso, amount: value)]
         }
-        item.changes = changes.isEmpty ? nil : changes
+        item = out
         dismiss()
+    }
+}
+
+/// The accounts an entry can be on, and which of them are part of the balance check.
+struct AccountsView: View {
+    @EnvironmentObject var store: Store
+    @State private var chosen: String?
+    @State private var renaming: String?
+    @State private var adding = false
+    @State private var text = ""
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(store.config.accounts, id: \.self) { name in
+                    HStack {
+                        Button { chosen = name } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+                                if name == store.config.accounts.first {
+                                    Text("new entries start here").font(.footnote).foregroundStyle(Theme.sub)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        Toggle(name, isOn: Binding(get: { !store.config.accountsOffMain.contains(name) },
+                                                   set: { store.setAccount(name, inMain: $0) }))
+                            .labelsHidden()
+                    }
+                }
+                Button {
+                    text = ""
+                    adding = true
+                } label: {
+                    Label("Add another", systemImage: "plus.circle.fill").foregroundStyle(Theme.accent)
+                }
+            } footer: {
+                Text("Switched on means money on it comes out of your main bank account, and the balance check counts it. Leave a credit card off. Tap a name to rename it.")
+            }
+            .setupRows()
+        }
+        .scrollContentBackground(.hidden)
+        .contentMargins(.horizontal, Theme.margin, for: .scrollContent)
+        .background(Backdrop())
+        .tabBarShelf()
+        .tint(Theme.accent)
+        .navigationTitle("Accounts")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog(chosen ?? "", isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }),
+                            titleVisibility: .visible, presenting: chosen) { name in
+            Button("Rename it") {
+                text = name
+                renaming = name
+            }
+            if name != store.config.accounts.first {
+                Button("Start new entries here") {
+                    store.config.accounts = [name] + store.config.accounts.filter { $0 != name }
+                }
+            }
+            if store.config.accounts.count > 1 {
+                Button("Delete it", role: .destructive) { store.config.accounts.removeAll { $0 == name } }
+            }
+        } message: { _ in
+            Text("Entries already on it keep its name.")
+        }
+        .alert("Rename \(renaming ?? "")", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
+               presenting: renaming) { name in
+            TextField("Name", text: $text)
+            Button("Save") { store.renameAccount(name, to: text) }
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("Entries on it take the new name.")
+        }
+        .alert("New account", isPresented: $adding) {
+            TextField("Name", text: $text)
+            Button("Add") {
+                let name = text.trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty && !store.config.accounts.contains(name) { store.config.accounts.append(name) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 }

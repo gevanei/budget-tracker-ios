@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ToolsView: View {
     @EnvironmentObject var store: Store
-    @State private var path: [String] = []
+    @Binding var path: [String]
 
     private struct Tool: Identifiable {
         let id: String
@@ -37,6 +37,7 @@ struct ToolsView: View {
         case "payoff": PayoffView()
         case "year": YearView()
         case "import": ImportView()
+        case "rules": RulesView()
         case "balance": BalanceCheckView()
         default: EmptyView()
         }
@@ -62,15 +63,15 @@ struct ToolsView: View {
         let s = store.snapshot
         let t = Day.ymd(s.today)
 
-        let due = Engine.due(s.model, y: t.y, m: t.m, today: s.today, groups: [.bills, .debt])
+        let due = Engine.due(s.model, y: t.y, m: t.m, today: s.today).filter { $0.isBill }
         let unpaid = due.filter { !$0.paid }
         let unpaidTotal = unpaid.reduce(0.0) { $0 + $1.amount }
         let billsLine = due.isEmpty ? "A checklist and calendar of what is due"
             : (unpaid.isEmpty ? "Everything is paid for \(Fmt.months[t.m - 1])"
                : "\(unpaid.count) still to pay this month · \(Fmt.money(unpaidTotal))")
 
-        let subs = store.config.repeating ?? []
-        let subsMonthly = subs.reduce(0.0) { $0 + Engine.monthly($1.amount, freq: $1.freq) }
+        let subs = (store.config.repeating ?? []).filter { SubscriptionsView.nextDate($0, today: s.today) != nil }
+        let subsMonthly = subs.reduce(0.0) { $0 + Engine.monthly($1.amount(on: s.today), freq: $1.freq) }
         let subsLine = subs.isEmpty ? "Track what renews and let it count itself"
             : "\(subs.count) repeating · about \(Fmt.money(subsMonthly, cents: true)) a month"
 
