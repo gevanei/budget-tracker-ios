@@ -4,6 +4,7 @@ struct BillsView: View {
     @EnvironmentObject var store: Store
     @State private var selected: Int? = nil
     @State private var chosen: Due?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let s = store.snapshot
@@ -57,7 +58,7 @@ struct BillsView: View {
                     }
                 }
             }
-            HStack(spacing: 14) {
+            Flow(spacing: 14) {
                 ForEach([MoneyGroup.income, .bills, .savings, .debt] + (all.contains { $0.group == .expenses } ? [.expenses] : [])) { g in
                     HStack(spacing: 5) {
                         Circle().fill(Theme.deep(g)).frame(width: 6, height: 6)
@@ -104,7 +105,9 @@ struct BillsView: View {
     /// The row opens the choices; the circle or button at its end marks it done in one tap.
     private func dueRow(_ d: Due, today: Int) -> some View {
         let shown: Double = d.paidAmount ?? d.amount
-        return HStack(spacing: 8) {
+        // With very large text the button goes under the row, so the name keeps its width.
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             Button { chosen = d } label: {
                 IconRow(symbol: Icons.symbol(for: d.name, group: d.group), group: d.group, title: d.name,
                         subtitle: d.words(today: today), subtitleColor: d.isLate(today: today) ? Theme.accent : Theme.sub) {

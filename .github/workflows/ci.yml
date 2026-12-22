@@ -136,6 +136,14 @@ jobs:
           shot 8-activity-dark activity none
           shot 17-payoff-dark tools none payoff
           shot 18-bills-dark tools none bills
+          # The same screens for someone who reads with large text.
+          xcrun simctl ui "$UDID" appearance light
+          xcrun simctl ui "$UDID" content_size accessibility-medium || true
+          shot 22-home-large home none
+          shot 23-bills-large tools none bills
+          shot 24-add-large home add
+          shot 25-setup-large setup none
+          xcrun simctl ui "$UDID" content_size large || true
           sips -Z 1200 shots/*.png >/dev/null
 
       - name: Publish screenshots and the test summary to the ci-shots branch
@@ -161,9 +169,14 @@ jobs:
           if-no-files-found: ignore
 
   # Taps through the bills, setup, logging and import screens, and keeps a picture of each dialog and sheet.
+  # Two halves on two machines, so the answer comes sooner.
   ui-tests:
     runs-on: macos-26
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [MoneyUITests, SetupUITests]
     steps:
       - uses: actions/checkout@v4
 
@@ -193,20 +206,42 @@ jobs:
             -project BudgetTracker.xcodeproj \
             -scheme BudgetTracker \
             -destination "id=${{ steps.sim.outputs.udid }}" \
-            -only-testing:BudgetTrackerUITests \
+            -only-testing:BudgetTrackerUITests/${{ matrix.part }} \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee ui.log | grep -E "error:|Test Case|\*\* TEST|BUILD|Executed" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" ui.log
 
-      - name: Publish the pictures and the result to the ci-ui branch
+      - name: Collect the pictures and the result
         if: always()
         run: |
-          mkdir -p out/ui /tmp/bt-ui
+          mkdir -p out/ui
           cp /tmp/bt-ui/*.png out/ui/ 2>/dev/null || true
           sips -Z 1200 out/ui/*.png >/dev/null 2>&1 || true
-          grep -E "Test Case|Executed|error:|\*\* TEST" ui.log > out/ui-summary.txt || true
-          cd out
+          grep -E "Test Case|Executed|error:|\*\* TEST" ui.log > "out/ui-summary-${{ matrix.part }}.txt" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-${{ matrix.part }}
+          path: out
+          retention-days: 3
+
+  publish-ui:
+    needs: ui-tests
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ui-*
+          path: out
+          merge-multiple: true
+
+      - name: Publish the pictures and the result to the ci-ui branch
+        run: |
+          mkdir -p out && cd out
           git init -q -b ci-ui
           git add -A
-          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q -m "UI tests for $GITHUB_SHA"
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q --allow-empty -m "UI tests for $GITHUB_SHA"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-ui

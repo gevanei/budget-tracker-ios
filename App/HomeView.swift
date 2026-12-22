@@ -6,6 +6,7 @@ struct HomeView: View {
     var onTool: (String) -> Void = { _ in }
     @State private var chosen: Due?
     @State private var open: LineName?
+    @ScaledMetric(relativeTo: .footnote) private var tileWidth = 146.0
 
     var body: some View {
         let s = store.snapshot
@@ -101,17 +102,15 @@ struct HomeView: View {
             .padding(.top, 4)
             .accessibilityLabel("Where this month's money has gone")
             // Only a key for the bar. The figures themselves are on the Plan tab.
-            HStack(spacing: 12) {
+            Flow(spacing: 12) {
                 ForEach(ps) { p in
                     HStack(spacing: 4) {
                         Circle().fill(p.color).frame(width: 6, height: 6)
                         Text(p.label).font(.caption2).foregroundStyle(Theme.onHero.opacity(0.65)).lineLimit(1)
                     }
                 }
-                Spacer(minLength: 0)
             }
-            .minimumScaleFactor(0.8)
-            HStack(spacing: 8) {
+            Flow {
                 if let safe = mv.safe, safe > 0 {
                     Pill(text: "About \(Fmt.money(safe)) a day", fill: Theme.left.opacity(0.25), ink: Color(hex: 0xA6E3DC))
                 }
@@ -207,7 +206,8 @@ struct HomeView: View {
             Text(status).font(.caption.weight(over ? .semibold : .regular)).foregroundStyle(over ? Theme.accent : Theme.sub).lineLimit(1)
         }
         .padding(14)
-        .frame(width: 146, height: 150, alignment: .leading)
+        .frame(width: min(tileWidth, 260), alignment: .leading)
+        .frame(minHeight: 150)
         .cardSurface(18)
     }
 

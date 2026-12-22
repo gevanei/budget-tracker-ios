@@ -132,6 +132,7 @@ struct IconBadge: View {
 
 /// One line of money: badge, name, a quieter second line, and something at the end.
 struct IconRow<Trailing: View>: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     var symbol: String
     var group: MoneyGroup
     var title: String
@@ -150,17 +151,21 @@ struct IconRow<Trailing: View>: View {
     }
 
     var body: some View {
+        // One line each at ordinary sizes; with very large text the words wrap instead of being cut off.
+        let lines = typeSize.isAccessibilitySize ? 3 : 1
         HStack(spacing: 12) {
             IconBadge(symbol: symbol, group: group)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(title).font(.body.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(lines)
                 if let subtitle, !subtitle.isEmpty {
-                    Text(subtitle).font(.footnote).foregroundStyle(subtitleColor).lineLimit(1)
+                    Text(subtitle).font(.footnote).foregroundStyle(subtitleColor).lineLimit(lines)
                 }
             }
+            .multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            trailing
+            trailing.layoutPriority(1)
         }
+        .padding(.vertical, typeSize.isAccessibilitySize ? 6 : 0)
         .frame(minHeight: 52)
         .contentShape(Rectangle())
     }
@@ -194,6 +199,19 @@ struct Rows<Data: RandomAccessCollection, RowView: View>: View where Data.Elemen
                     row(element)
                 }
             }
+        }
+    }
+}
+
+/// Side by side where it fits, underneath each other where it does not.
+struct Flow<Content: View>: View {
+    var spacing: CGFloat = 8
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: spacing, content: content)
+            VStack(alignment: .leading, spacing: spacing * 0.6, content: content)
         }
     }
 }

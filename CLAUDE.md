@@ -5,14 +5,17 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
 
 ## The developer has no Mac
 - They work on **Windows**. Nothing here can be compiled locally. GitHub Actions is the compiler.
-- After every push, `.github/workflows/ci.yml` runs two jobs:
+- After every push to `main`, and by hand on any branch, `.github/workflows/ci.yml` runs three jobs:
   - `compile` (about 4 minutes): builds for a generic iPhone and force-pushes the result to the
     **`ci-errors`** branch as `errors.txt` (`git fetch origin ci-errors && git show FETCH_HEAD:errors.txt`).
   - `build-and-test` (about 20 minutes): runs the unit tests in a simulator, takes screenshots of every
     screen with made-up sample data, and force-pushes them to the **`ci-shots`** branch
     (`shots/*.png` and `test-summary.txt`). Look at the screenshots after any visual change.
+  - `ui-tests`: taps through the app (`UITests/`, two halves at the same time) and force-pushes a picture of
+    each dialog and sheet to the **`ci-ui`** branch (`ui/*.png` and `ui-summary-*.txt`). A failed test leaves a
+    `failed-<test>.png` there, which usually says why.
 - Never commit an `.xcodeproj`. Project settings live in `project.yml` (XcodeGen) and `Config/App.xcconfig`.
-  New Swift files under `App/` or `Tests/` are picked up automatically.
+  New Swift files under `App/`, `Tests/` or `UITests/` are picked up automatically.
 - Never commit `.p12`, `.p8`, `.mobileprovision` or anything from a `signing/` folder.
 - A commit message containing `[skip ci]` skips the build; use it for documentation-only commits.
 - The Swift type checker times out on long arithmetic with `??` and optionals in one expression. Split
@@ -32,12 +35,18 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
     `nextDate`, `dates`), month totals (`monthView`, `groupActuals`), `due` (bills checklist), balances.
     It mirrors the spreadsheet's hidden Calc tab; the tests check it against totals the spreadsheet produced.
   - `Payoff.swift`: debt payoff simulator (same logic as the spreadsheet's).
-  - `BankImport.swift`: CSV reading, column detection, description cleaning, merchant rules.
+  - `BankImport.swift`: CSV reading, column detection, description cleaning, merchant rules, and `review`,
+    which decides what each bank row is (new, already logged, the payment of a bill or subscription, ...).
+  - `Typed.swift`: every number typed by hand goes through `Typed.number`, which is safe for any text.
+  - `SavedFile.swift`: reading and writing `budget.json`, with a copy from before the last session.
   - `Models.swift`: `Config` (the Setup), `Item`, `ExpenseCategory`, `Repeating`, `ImportRule`, `Entry`.
     Decoding is forgiving: every new field must be optional or have a default, so older saved files load.
-- `Store.swift`: the one `ObservableObject`. Saves `budget.json` in Application Support on every change.
+- `Store.swift`: the one `ObservableObject`. Saves `budget.json` in Application Support on every change. A file
+  that is there but cannot be opened or read is **never** treated as an empty budget and never written over.
 - Screens: `HomeView`, `ActivityView`, `PlanView`, `ToolsView` (hub for `BillsView`, `SubscriptionsView`,
-  `PayoffView`, `YearView`, `ImportView`, `BalanceCheckView`), `SetupView`, `AddEntryView`.
+  `PayoffView`, `YearView`, `ImportView`, `RulesView`, `BalanceCheckView`), `SetupView`, `AddEntryView`.
+  `LineSheet` (one line of the plan) and `DueActions` (`.dueActions($chosen)`, what can be done with one date
+  of a bill) are shared by several of them.
 - `Theme.swift` (palette, `Icons`, `Fmt`) and `Components.swift` (`Card`, `HeroCard`, `IconRow`, `Screen`…).
 
 ## Conventions that matter here
@@ -46,12 +55,23 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
 - **One date of a line, settled by an entry.** A line that "counts itself" on Setup must never count the same
   payment twice. An entry whose `covers` holds one of the line's dates is the real payment for that date
   (early, late, a different amount, or 0 for skipped): the engine leaves that date out of the automatic count
-  and moves its plan to the day the entry is dated (`Engine.settled`, `BudgetModel.settled`). The Bills list
-  and the add sheet's "This is" picker set it. An entry without `covers` is extra, on top of the line.
+  and moves its plan to the day the entry is dated (`Engine.settled`, `BudgetModel.settled`). With `sub` it
+  stands for a charge of that subscription instead. `covers == Entry.extra` means someone said it is on top.
+  An entry that says nothing is on top of a line that counts itself, but for a line logged by hand it is taken
+  to be that month's payment when the amount is close (`guessed`). The Bills list, Home, Activity, the bank
+  import and the add sheet's "Counts as" picker all go through `Due`, `Slot` and `Store.settle/skip/undo`.
+- **Subscriptions under a line** you log yourself are part of its amount, not on top (`Engine.asked`). A line
+  with no amount of its own is planned at what its subscriptions come to.
 - **Amounts change, lines stop.** `Item.changes` holds "from this date the amount is this" (0 = stopped), so
   earlier months keep what they had. Read an amount with `item.amount(on:)` / `Prepared.amount(on:)`, never
   `item.amount` alone, and total a line with `Engine.total`. Deleting a line or subscription rewrites the
-  months it was counted in, so the screens offer stopping or cancelling first.
+  months it was counted in, so the screens offer stopping or cancelling first. `Repeating.changes` and
+  `ExpenseCategory.changes` work the same way for prices and budgets.
+- **Days move, the past stays.** `Item.was` holds the days a line used to fall on, and whether it counted itself
+  then. Change days with `Store.reschedule` and "Counts itself" with `Item.counting(itself:after:)`, never by
+  setting `freq`, `day`, `date` or `auto` on a line that earlier months depend on. Correcting a mistake is a
+  separate choice, and then `Store.followDays` moves what was settled along with it.
+- **Accounts.** `Config.accountsOffMain` are the ones the balance check leaves out (a credit card).
 - Entries, subscriptions and bank rules point at a line by name; `Store.followRenames` moves them when a
   line is renamed on Setup.
 - **Design.** Cream canvas, white cards, espresso ink, terracotta accent, serif for headings and big
@@ -68,6 +88,7 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
 - `Tests/Fixtures` holds made-up budgets only. **No real financial data belongs in this repository.**
 - Debug-only launch environment used by the CI screenshots: `BT_DEMO` (sample file), `BT_TAB`,
   `BT_SHEET=add`, `BT_PICK` (a category for the add sheet), `BT_TOOL` (bills, subs, payoff, year, import,
-  balance), `BT_IMPORT` (a CSV path).
-- The pure-logic files (`Engine`, `Models`, `Payoff`, `BankImport`) and their tests also build with Linux
+  balance, rules), `BT_IMPORT` (a CSV path), `BT_TODAY` (pins the day; CI uses 2026-12-12). `BT_DEMO=new` is a
+  phone with nothing on it.
+- The pure-logic files (`Engine`, `Models`, `Payoff`, `BankImport`, `Typed`, `SavedFile`) and their tests also build with Linux
   Swift, which is a quick check before waiting on CI. Everything that imports SwiftUI needs the Mac build.
