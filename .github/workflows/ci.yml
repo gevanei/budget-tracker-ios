@@ -84,6 +84,7 @@ jobs:
             -project BudgetTracker.xcodeproj \
             -scheme BudgetTracker \
             -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:BudgetTrackerTests \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee xcodebuild.log | grep -E "error:|warning: unre|Test Case|Test Suite|\*\* TEST|BUILD|Executed" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" xcodebuild.log
@@ -105,7 +106,8 @@ jobs:
           mkdir -p shots
           shot() {
             xcrun simctl terminate "$UDID" com.gavany.budgettracker 2>/dev/null || true
-            SIMCTL_CHILD_BT_DEMO="$PWD/Tests/Fixtures/sample.json" SIMCTL_CHILD_BT_TAB="$2" SIMCTL_CHILD_BT_SHEET="$3" \
+            SIMCTL_CHILD_BT_DEMO="${6:-$PWD/Tests/Fixtures/sample.json}" SIMCTL_CHILD_BT_TAB="$2" SIMCTL_CHILD_BT_SHEET="$3" \
+              SIMCTL_CHILD_BT_TODAY=2026-12-12 \
               SIMCTL_CHILD_BT_TOOL="${4:-none}" SIMCTL_CHILD_BT_IMPORT="$PWD/Tests/Fixtures/bank_sample.csv" \
               SIMCTL_CHILD_BT_PICK="${5:-}" \
               xcrun simctl launch "$UDID" com.gavany.budgettracker
@@ -126,6 +128,8 @@ jobs:
           shot 15-import tools none import
           shot 16-balance tools none balance
           shot 19-add-bill home add none "Car Insurance"
+          shot 20-new-phone home none none "" new
+          shot 21-merchants tools none rules
           xcrun simctl ui "$UDID" appearance dark
           shot 6-home-dark home none
           shot 7-plan-dark plan none
@@ -155,3 +159,54 @@ jobs:
             xcodebuild.log
             errors.txt
           if-no-files-found: ignore
+
+  # Taps through the bills, setup, logging and import screens, and keeps a picture of each dialog and sheet.
+  ui-tests:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90
+        with:
+          xcode-version: latest-stable
+
+      - name: Generate the Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick_simulator.py)
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          # Without this the simulator may offer a hardware keyboard and never show the number pad.
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
+
+      - name: Tap through the app
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project BudgetTracker.xcodeproj \
+            -scheme BudgetTracker \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -only-testing:BudgetTrackerUITests \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee ui.log | grep -E "error:|Test Case|\*\* TEST|BUILD|Executed" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" ui.log
+
+      - name: Publish the pictures and the result to the ci-ui branch
+        if: always()
+        run: |
+          mkdir -p out/ui /tmp/bt-ui
+          cp /tmp/bt-ui/*.png out/ui/ 2>/dev/null || true
+          sips -Z 1200 out/ui/*.png >/dev/null 2>&1 || true
+          grep -E "Test Case|Executed|error:|\*\* TEST" ui.log > out/ui-summary.txt || true
+          cd out
+          git init -q -b ci-ui
+          git add -A
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q -m "UI tests for $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-ui

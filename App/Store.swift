@@ -109,8 +109,8 @@ final class Store: ObservableObject {
     private func fill(_ state: SavedState) {
         holding = true
         entries = []
+        lastNames = Store.names(in: state.config)
         config = state.config
-        lastNames = Store.names(in: config)
         entries = state.entries
         holding = false
     }

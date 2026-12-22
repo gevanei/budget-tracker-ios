@@ -441,6 +441,17 @@ final class EngineTests: XCTestCase {
         XCTAssertEqual(line.counting(itself: false, after: dec10).counting(itself: true, after: dec10), line)
     }
 
+    func testMovingALineToTheDaysItHasChangesNothing() {
+        let rent = Item(name: "Rent", amount: 1500, day: 12)
+        let same = Engine.reschedule(rent, freq: "Monthly", day: 12, date: nil, first: Day.of(2027, 1, 12), settled: [], cfg: oneLine(.bills, rent))
+        XCTAssertEqual(same, rent)
+        let moved = Engine.reschedule(rent, freq: "Monthly", day: 15, date: nil, first: Day.of(2027, 1, 15), settled: [], cfg: oneLine(.bills, rent))
+        XCTAssertEqual(moved.was?.count, 1)
+        let pay = Item(name: "Pay", amount: 900, freq: "Every 2 weeks", date: "2026-12-04")
+        let shifted = Engine.reschedule(pay, freq: "Every 2 weeks", day: nil, date: "2026-12-18", first: Day.of(2026, 12, 18), settled: [], cfg: oneLine(.income, pay))
+        XCTAssertNil(shifted.was)   // another date of the same rhythm
+    }
+
     func testANewSpendingBudgetLeavesEarlierMonthsAlone() {
         var config = Config()
         config.start = "2026-07-01"

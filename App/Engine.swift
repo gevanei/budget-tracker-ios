@@ -820,7 +820,10 @@ enum Engine {
         let old = prepItem(it, cfg, year: year)
         var probe = out
         probe.was = nil
-        let clear = min(old.gap, prepItem(probe, cfg, year: year).gap)
+        let new = prepItem(probe, cfg, year: year)
+        // The days it is on already: nothing moves, so there is nothing to remember.
+        if dates(old, from: first, through: first + 800) == dates(new, from: first, through: first + 800) && isDue(old, first) { return it }
+        let clear = min(old.gap, new.gap)
         var until = first - 1 - clear
         if let last = settled.filter({ $0 < first }).max() { until = max(until, last) }
         var kept: [PastSchedule] = []

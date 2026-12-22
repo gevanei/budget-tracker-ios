@@ -105,6 +105,8 @@ struct RowAmount: View {
         }
         .monospacedDigit()
         .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(prefix + Fmt.money(value, cents: cents))
     }
 }
 

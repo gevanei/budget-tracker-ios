@@ -17,6 +17,7 @@ targets:
     scheme:
       testTargets:
         - BudgetTrackerTests
+        - BudgetTrackerUITests
     info:
       path: App/Info.plist
       properties:
@@ -53,6 +54,19 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.gavany.budgettracker.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        CODE_SIGNING_ALLOWED: NO
+  BudgetTrackerUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: BudgetTracker
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gavany.budgettracker.uitests
         GENERATE_INFOPLIST_FILE: YES
         SWIFT_VERSION: "5.0"
         CODE_SIGNING_ALLOWED: NO
