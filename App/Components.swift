@@ -418,6 +418,7 @@ struct StatPair: View {
 
 /// A label and one figure. Shown in pairs inside a `StatPair`.
 struct StatCard: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     var label: String
     var value: String
     var symbol: String
@@ -427,7 +428,7 @@ struct StatCard: View {
         HStack(spacing: 10) {
             IconBadge(symbol: symbol, group: group, size: 34)
             VStack(alignment: .leading, spacing: 1) {
-                Text(label).font(.caption).foregroundStyle(Theme.sub).lineLimit(1)
+                Text(label).font(.caption).foregroundStyle(Theme.sub).lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                 Text(value).font(Theme.display(20)).foregroundStyle(Theme.ink).monospacedDigit()
                     .lineLimit(1).minimumScaleFactor(0.6)
             }

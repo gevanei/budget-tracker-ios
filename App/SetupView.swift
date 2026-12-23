@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct SetupView: View {
     @EnvironmentObject var store: Store
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var importing = false
     @State private var exporting = false
     @State private var backup: BackupFile?
@@ -196,19 +197,15 @@ struct SetupView: View {
                 NavigationLink {
                     ItemEditor(item: $it, group: g)
                 } label: {
+                    // With very large text the amount goes under the name, so neither is cut short.
+                    let big = typeSize.isAccessibilitySize
+                    let line = big ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 12))
                     HStack(spacing: 12) {
                         IconBadge(symbol: Icons.symbol(for: it.name, group: g), group: g)
-                        Text(it.name.isEmpty ? "Unnamed" : it.name).font(.body.weight(.medium)).foregroundStyle(Theme.ink).lineLimit(1)
-                        Spacer()
-                        let now = it.amount(on: Day.today())
-                        if now > 0 {
-                            Text(Fmt.money(now, cents: now != now.rounded()))
-                                .fontWeight(.semibold).foregroundStyle(Theme.ink).monospacedDigit()
-                            if it.freq != "Monthly" { Text(short(it.freq)).font(.caption).foregroundStyle(Theme.sub) }
-                        } else if it.everUsed, let next = (it.changes ?? []).filter({ $0.amount > 0 && (Day.parse($0.from) ?? 0) > Day.today() }).map({ $0.from }).min() {
-                            Text("from \(Day.parse(next).map { Fmt.monthDay($0) } ?? next)").font(.subheadline).foregroundStyle(Theme.sub)
-                        } else {
-                            Text(it.everUsed ? "Stopped" : "Not used").font(.subheadline).foregroundStyle(Theme.sub)
+                        line {
+                            Text(it.name.isEmpty ? "Unnamed" : it.name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)
+                                .lineLimit(big ? 3 : 1).frame(maxWidth: .infinity, alignment: .leading)
+                            HStack(spacing: 12) { amountNow(it) }
                         }
                     }
                 }
@@ -219,6 +216,20 @@ struct SetupView: View {
             sectionHeader(g, total: store.config.items(g).reduce(0) { $0 + monthly($1) })
         }
         .setupRows()
+    }
+
+    /// What a line comes to today, at the end of its row.
+    @ViewBuilder private func amountNow(_ it: Item) -> some View {
+        let now = it.amount(on: Day.today())
+        if now > 0 {
+            Text(Fmt.money(now, cents: now != now.rounded()))
+                .fontWeight(.semibold).foregroundStyle(Theme.ink).monospacedDigit()
+            if it.freq != "Monthly" { Text(short(it.freq)).font(.caption).foregroundStyle(Theme.sub) }
+        } else if it.everUsed, let next = (it.changes ?? []).filter({ $0.amount > 0 && (Day.parse($0.from) ?? 0) > Day.today() }).map({ $0.from }).min() {
+            Text("from \(Day.parse(next).map { Fmt.monthDay($0) } ?? next)").font(.subheadline).foregroundStyle(Theme.sub)
+        } else {
+            Text(it.everUsed ? "Stopped" : "Not used").font(.subheadline).foregroundStyle(Theme.sub)
+        }
     }
 
     private func sectionTitle(_ text: String) -> some View {
