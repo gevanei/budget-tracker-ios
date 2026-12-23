@@ -1,0 +1,16 @@
+Test Case '-[BudgetTrackerUITests.MoneyUITests testADifferentAmountAndASkip]' started.
+Test Case '-[BudgetTrackerUITests.MoneyUITests testADifferentAmountAndASkip]' passed (93.057 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testAnEarlyPaymentLoggedWithThePlusButtonIsTheBill]' started.
+Test Case '-[BudgetTrackerUITests.MoneyUITests testAnEarlyPaymentLoggedWithThePlusButtonIsTheBill]' passed (23.199 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testASubscriptionChargeCanBeSkippedFromTheBillsList]' started.
+Test Case '-[BudgetTrackerUITests.MoneyUITests testASubscriptionChargeCanBeSkippedFromTheBillsList]' passed (21.227 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testLoggingAPurchaseAndARefund]' started.
+Test Case '-[BudgetTrackerUITests.MoneyUITests testLoggingAPurchaseAndARefund]' passed (95.173 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testPayingEarlyAndUndoingIt]' started.
+Test Case '-[BudgetTrackerUITests.MoneyUITests testPayingEarlyAndUndoingIt]' passed (32.031 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testRowsOpenWhatIsBehindThem]' started.
+Test Case '-[BudgetTrackerUITests.MoneyUITests testRowsOpenWhatIsBehindThem]' passed (60.801 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 325.488 (325.499) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 325.488 (325.501) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 325.488 (325.504) seconds
+** TEST SUCCEEDED **

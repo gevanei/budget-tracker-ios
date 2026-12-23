@@ -1,0 +1,16 @@
+Test Case '-[BudgetTrackerUITests.SetupUITests testAccountsCanBeRenamed]' started.
+Test Case '-[BudgetTrackerUITests.SetupUITests testAccountsCanBeRenamed]' passed (171.972 seconds).
+Test Case '-[BudgetTrackerUITests.SetupUITests testANewPhoneStartsAtSetup]' started.
+Test Case '-[BudgetTrackerUITests.SetupUITests testANewPhoneStartsAtSetup]' passed (63.800 seconds).
+Test Case '-[BudgetTrackerUITests.SetupUITests testANewSubscriptionPrice]' started.
+Test Case '-[BudgetTrackerUITests.SetupUITests testANewSubscriptionPrice]' passed (29.004 seconds).
+Test Case '-[BudgetTrackerUITests.SetupUITests testChangingAnAmountAndWhoCountsIt]' started.
+Test Case '-[BudgetTrackerUITests.SetupUITests testChangingAnAmountAndWhoCountsIt]' passed (48.549 seconds).
+Test Case '-[BudgetTrackerUITests.SetupUITests testImportingABankFile]' started.
+Test Case '-[BudgetTrackerUITests.SetupUITests testImportingABankFile]' passed (35.066 seconds).
+Test Case '-[BudgetTrackerUITests.SetupUITests testMovingABillToAnotherDay]' started.
+Test Case '-[BudgetTrackerUITests.SetupUITests testMovingABillToAnotherDay]' passed (39.281 seconds).
+	 Executed 6 tests, with 0 failures (0 unexpected) in 387.672 (387.679) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 387.672 (387.680) seconds
+	 Executed 6 tests, with 0 failures (0 unexpected) in 387.672 (387.681) seconds
+** TEST SUCCEEDED **

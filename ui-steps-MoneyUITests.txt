@@ -1,0 +1,702 @@
+    t =      nans Interface orientation changed to Portrait
+Test Case '-[BudgetTrackerUITests.MoneyUITests testADifferentAmountAndASkip]' started.
+    t =     0.00s Start Test at 2026-12-23 03:02:41.696
+    t =     2.77s Set Up
+    t =     2.78s Open com.gavany.budgettracker
+    t =     2.78s     Launch com.gavany.budgettracker
+    t =    23.09s         Setting up automation session
+    t =    24.94s         Wait for com.gavany.budgettracker to idle
+    t =    28.38s Waiting 4.0s for Button (First Match) to exist
+    t =    29.40s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    29.40s         Checking existence of `Button (First Match)`
+    t =    30.00s Checking existence of `Button (First Match)`
+    t =    30.75s Find the Button (First Match)
+    t =    31.14s Find the Target Application 'com.gavany.budgettracker'
+    t =    31.28s Find the "Internet, paid Dec 5, $70" Button
+    t =    31.69s Find the "Internet, paid Dec 5, $70" Button
+    t =    31.94s Find the Target Application 'com.gavany.budgettracker'
+    t =    32.03s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    32.03s     Wait for com.gavany.budgettracker to idle
+    t =    32.04s     Find the Target Application 'com.gavany.budgettracker'
+    t =    32.14s     Check for interrupting elements affecting "Budget" Application
+    t =    32.28s     Synthesize event
+    t =    33.91s     Wait for com.gavany.budgettracker to idle
+    t =    33.94s Checking existence of `"Internet, paid Dec 5, $70" Button`
+    t =    34.13s Find the "Internet, paid Dec 5, $70" Button
+    t =    34.36s Find the Target Application 'com.gavany.budgettracker'
+    t =    34.45s Find the "Internet, paid Dec 5, $70" Button
+    t =    34.76s Find the "Internet, paid Dec 5, $70" Button
+    t =    35.04s Find the Target Application 'com.gavany.budgettracker'
+    t =    35.13s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    35.13s     Wait for com.gavany.budgettracker to idle
+    t =    35.13s     Find the Target Application 'com.gavany.budgettracker'
+    t =    35.24s     Check for interrupting elements affecting "Budget" Application
+    t =    35.81s     Synthesize event
+    t =    36.33s     Wait for com.gavany.budgettracker to idle
+    t =    38.81s Checking existence of `"Internet, paid Dec 5, $70" Button`
+    t =    39.00s Find the "Internet, paid Dec 5, $70" Button
+    t =    39.19s Find the Target Application 'com.gavany.budgettracker'
+    t =    39.31s Find the "Internet, paid Dec 5, $70" Button
+    t =    39.56s Waiting 10.0s for "Internet, paid Dec 5, $70" Button to exist
+    t =    40.62s     Checking `Expect predicate `existsNoRetry == 1` for object "Internet, paid Dec 5, $70" Button`
+    t =    40.62s         Checking existence of `"Internet, paid Dec 5, $70" Button`
+    t =    40.85s Tap "Internet, paid Dec 5, $70" Button
+    t =    40.85s     Wait for com.gavany.budgettracker to idle
+    t =    40.86s     Find the "Internet, paid Dec 5, $70" Button
+    t =    41.07s     Check for interrupting elements affecting "Internet, paid Dec 5, $70" Button
+    t =    41.16s     Synthesize event
+    t =    41.48s     Wait for com.gavany.budgettracker to idle
+    t =    44.89s Waiting 10.0s for Button (First Match) to exist
+    t =    46.03s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    46.03s         Checking existence of `Button (First Match)`
+    t =    46.52s Tap Button (First Match)
+    t =    46.52s     Wait for com.gavany.budgettracker to idle
+    t =    46.52s     Find the Button (First Match)
+    t =    46.76s     Check for interrupting elements affecting "It was a different amount or day" Button
+    t =    46.94s     Synthesize event
+    t =    47.29s     Wait for com.gavany.budgettracker to idle
+    t =    47.83s Waiting 10.0s for TextField (First Match) to exist
+    t =    48.87s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =    48.87s         Checking existence of `TextField (First Match)`
+    t =    50.27s Tap TextField (First Match)
+    t =    50.27s     Wait for com.gavany.budgettracker to idle
+    t =    50.90s     Find the TextField (First Match)
+    t =    51.31s     Check for interrupting elements affecting "0" TextField
+    t =    51.51s     Synthesize event
+    t =    51.83s     Wait for com.gavany.budgettracker to idle
+    t =    53.66s Tap "0" TextField[0.98, 0.50]
+    t =    53.67s     Wait for com.gavany.budgettracker to idle
+    t =    54.42s     Find the "0" TextField
+    t =    56.97s     Check for interrupting elements affecting "0" TextField
+    t =    57.42s     Synthesize event
+    t =    57.43s         Find the "0" TextField
+    t =    62.29s         Find the "0" TextField
+    t =    63.33s         Find the "0" TextField
+    t =    64.01s     Wait for com.gavany.budgettracker to idle
+    t =    64.40s Find the "0" TextField
+    t =    65.44s Type '74.50' into "0" TextField
+    t =    65.44s     Wait for com.gavany.budgettracker to idle
+    t =    65.45s     Find the "0" TextField
+    t =    66.27s     Check for interrupting elements affecting "0" TextField
+    t =    66.50s     Synthesize event
+    t =    66.89s     Wait for com.gavany.budgettracker to idle
+    t =    67.61s Waiting 10.0s for StaticText (First Match) to exist
+    t =    68.66s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    68.66s         Checking existence of `StaticText (First Match)`
+    t =    69.34s Tap "Save" Button
+    t =    69.34s     Wait for com.gavany.budgettracker to idle
+    t =    69.34s     Find the "Save" Button
+    t =    69.65s     Check for interrupting elements affecting "Save" Button
+    t =    69.85s     Synthesize event
+    t =    70.37s     Wait for com.gavany.budgettracker to idle
+    t =    71.70s Waiting 10.0s for Button (First Match) to exist
+    t =    72.74s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    72.74s         Checking existence of `Button (First Match)`
+    t =    72.94s Waiting 4.0s for Button (First Match) to exist
+    t =    73.96s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    73.96s         Checking existence of `Button (First Match)`
+    t =    74.05s Checking existence of `Button (First Match)`
+    t =    74.18s Find the Button (First Match)
+    t =    74.32s Find the Target Application 'com.gavany.budgettracker'
+    t =    74.44s Find the "Phone, paid today, $85" Button
+    t =    74.68s Waiting 10.0s for "Phone, paid today, $85" Button to exist
+    t =    75.71s     Checking `Expect predicate `existsNoRetry == 1` for object "Phone, paid today, $85" Button`
+    t =    75.71s         Checking existence of `"Phone, paid today, $85" Button`
+    t =    76.00s Tap "Phone, paid today, $85" Button
+    t =    76.00s     Wait for com.gavany.budgettracker to idle
+    t =    76.00s     Find the "Phone, paid today, $85" Button
+    t =    76.33s     Check for interrupting elements affecting "Phone, paid today, $85" Button
+    t =    76.50s     Synthesize event
+    t =    76.90s     Wait for com.gavany.budgettracker to idle
+    t =    77.08s Waiting 10.0s for Button (First Match) to exist
+    t =    78.12s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    78.12s         Checking existence of `Button (First Match)`
+    t =    78.44s Tap Button (First Match)
+    t =    78.44s     Wait for com.gavany.budgettracker to idle
+    t =    78.49s     Find the Button (First Match)
+    t =    78.91s     Check for interrupting elements affecting "Skip this one" Button
+    t =    79.05s     Synthesize event
+    t =    79.37s     Wait for com.gavany.budgettracker to idle
+    t =    79.93s Waiting 10.0s for Button (First Match) to exist
+    t =    80.94s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    80.94s         Checking existence of `Button (First Match)`
+    t =    81.79s Waiting 4.0s for Button (First Match) to exist
+    t =    82.83s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    82.83s         Checking existence of `Button (First Match)`
+    t =    83.11s Checking existence of `Button (First Match)`
+    t =    83.37s Find the Button (First Match)
+    t =    83.67s Find the Target Application 'com.gavany.budgettracker'
+    t =    83.78s Find the "Phone, skipped · was for today, $0" Button
+    t =    84.14s Waiting 10.0s for "Phone, skipped · was for today, $0" Button to exist
+    t =    85.17s     Checking `Expect predicate `existsNoRetry == 1` for object "Phone, skipped · was for today, $0" Button`
+    t =    85.17s         Checking existence of `"Phone, skipped · was for today, $0" Button`
+    t =    85.97s Tap "Phone, skipped · was for today, $0" Button
+    t =    85.97s     Wait for com.gavany.budgettracker to idle
+    t =    85.97s     Find the "Phone, skipped · was for today, $0" Button
+    t =    86.81s     Check for interrupting elements affecting "Phone, skipped · was for today, $0" Button
+    t =    86.95s     Synthesize event
+    t =    87.34s     Wait for com.gavany.budgettracker to idle
+    t =    87.62s Waiting 10.0s for Button (First Match) to exist
+    t =    88.67s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    88.67s         Checking existence of `Button (First Match)`
+    t =    89.59s Tap Button (First Match)
+    t =    89.59s     Wait for com.gavany.budgettracker to idle
+    t =    89.60s     Find the Button (First Match)
+    t =    90.14s     Check for interrupting elements affecting "Undo the skip" Button
+    t =    90.27s     Synthesize event
+    t =    90.59s     Wait for com.gavany.budgettracker to idle
+    t =    91.05s Waiting 10.0s for Button (First Match) to exist
+    t =    92.09s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    92.10s         Checking existence of `Button (First Match)`
+    t =    92.62s Tear Down
+Test Case '-[BudgetTrackerUITests.MoneyUITests testADifferentAmountAndASkip]' passed (93.057 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testAnEarlyPaymentLoggedWithThePlusButtonIsTheBill]' started.
+    t =     0.00s Start Test at 2026-12-23 03:04:14.758
+    t =     0.08s Set Up
+    t =     0.09s Open com.gavany.budgettracker
+    t =     0.09s     Launch com.gavany.budgettracker
+    t =     0.09s         Terminate com.gavany.budgettracker:12715
+    t =     4.24s         Setting up automation session
+    t =     9.28s         Wait for com.gavany.budgettracker to idle
+    t =    13.75s Waiting 10.0s for StaticText (First Match) to exist
+    t =    14.76s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    14.76s         Checking existence of `StaticText (First Match)`
+    t =    15.31s Tap "Save" Button
+    t =    15.31s     Wait for com.gavany.budgettracker to idle
+    t =    15.38s     Find the "Save" Button
+    t =    15.75s     Check for interrupting elements affecting "Save" Button
+    t =    15.91s     Synthesize event
+    t =    16.27s     Wait for com.gavany.budgettracker to idle
+    t =    17.39s Tap "Activity" Button
+    t =    17.39s     Wait for com.gavany.budgettracker to idle
+    t =    17.40s     Find the "Activity" Button
+    t =    17.63s     Check for interrupting elements affecting "Activity" Button
+    t =    17.83s     Synthesize event
+    t =    18.15s     Wait for com.gavany.budgettracker to idle
+    t =    21.72s Waiting 10.0s for Button (First Match) to exist
+    t =    22.76s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    22.76s         Checking existence of `Button (First Match)`
+    t =    22.92s Tear Down
+Test Case '-[BudgetTrackerUITests.MoneyUITests testAnEarlyPaymentLoggedWithThePlusButtonIsTheBill]' passed (23.199 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testASubscriptionChargeCanBeSkippedFromTheBillsList]' started.
+    t =     0.00s Start Test at 2026-12-23 03:04:37.955
+    t =     0.03s Set Up
+    t =     0.04s Open com.gavany.budgettracker
+    t =     0.04s     Launch com.gavany.budgettracker
+    t =     0.04s         Terminate com.gavany.budgettracker:14514
+    t =     1.90s         Setting up automation session
+    t =     3.40s         Wait for com.gavany.budgettracker to idle
+    t =     6.21s Waiting 4.0s for Button (First Match) to exist
+    t =     7.25s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     7.25s         Checking existence of `Button (First Match)`
+    t =     7.56s Checking existence of `Button (First Match)`
+    t =     7.79s Find the Button (First Match)
+    t =     8.00s Find the Target Application 'com.gavany.budgettracker'
+    t =     8.14s Find the "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =     8.40s Find the "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =     8.59s Find the Target Application 'com.gavany.budgettracker'
+    t =     8.69s Swipe up Target Application 'com.gavany.budgettracker'
+    t =     8.69s     Wait for com.gavany.budgettracker to idle
+    t =     8.69s     Find the Target Application 'com.gavany.budgettracker'
+    t =     8.79s     Check for interrupting elements affecting "Budget" Application
+    t =     8.90s     Synthesize event
+    t =     9.41s     Wait for com.gavany.budgettracker to idle
+    t =    11.40s Checking existence of `"Cloud storage, due Friday · counts itself, $16.99" Button`
+    t =    11.88s Find the "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =    12.12s Find the Target Application 'com.gavany.budgettracker'
+    t =    12.21s Find the "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =    12.43s Find the "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =    12.61s Find the Target Application 'com.gavany.budgettracker'
+    t =    12.69s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    12.69s     Wait for com.gavany.budgettracker to idle
+    t =    12.69s     Find the Target Application 'com.gavany.budgettracker'
+    t =    12.78s     Check for interrupting elements affecting "Budget" Application
+    t =    12.88s     Synthesize event
+    t =    13.40s     Wait for com.gavany.budgettracker to idle
+    t =    14.28s Checking existence of `"Cloud storage, due Friday · counts itself, $16.99" Button`
+    t =    14.44s Find the "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =    14.63s Find the Target Application 'com.gavany.budgettracker'
+    t =    14.72s Find the "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =    14.97s Waiting 10.0s for "Cloud storage, due Friday · counts itself, $16.99" Button to exist
+    t =    16.03s     Checking `Expect predicate `existsNoRetry == 1` for object "Cloud storage, due Friday · counts itself, $16.99" Button`
+    t =    16.03s         Checking existence of `"Cloud storage, due Friday · counts itself, $16.99" Button`
+    t =    16.15s Tap "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =    16.15s     Wait for com.gavany.budgettracker to idle
+    t =    16.15s     Find the "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =    16.32s     Check for interrupting elements affecting "Cloud storage, due Friday · counts itself, $16.99" Button
+    t =    16.43s     Synthesize event
+    t =    16.78s     Wait for com.gavany.budgettracker to idle
+    t =    17.53s Waiting 10.0s for Button (First Match) to exist
+    t =    18.54s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    18.54s         Checking existence of `Button (First Match)`
+    t =    18.66s Tap Button (First Match)
+    t =    18.66s     Wait for com.gavany.budgettracker to idle
+    t =    18.67s     Find the Button (First Match)
+    t =    18.77s     Check for interrupting elements affecting "Skip this one" Button
+    t =    18.90s     Synthesize event
+    t =    19.21s     Wait for com.gavany.budgettracker to idle
+    t =    19.68s Waiting 10.0s for Button (First Match) to exist
+    t =    20.70s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    20.70s         Checking existence of `Button (First Match)`
+    t =    20.95s Tear Down
+Test Case '-[BudgetTrackerUITests.MoneyUITests testASubscriptionChargeCanBeSkippedFromTheBillsList]' passed (21.227 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testLoggingAPurchaseAndARefund]' started.
+    t =     0.00s Start Test at 2026-12-23 03:04:59.183
+    t =     0.04s Set Up
+    t =     0.04s Open com.gavany.budgettracker
+    t =     0.04s     Launch com.gavany.budgettracker
+    t =     0.04s         Terminate com.gavany.budgettracker:15379
+    t =     2.77s         Setting up automation session
+    t =     4.60s         Wait for com.gavany.budgettracker to idle
+    t =     7.08s Waiting 4.0s for "Log a transaction" Button to exist
+    t =     8.11s     Checking `Expect predicate `existsNoRetry == 1` for object "Log a transaction" Button`
+    t =     8.12s         Checking existence of `"Log a transaction" Button`
+    t =     8.38s Checking existence of `"Log a transaction" Button`
+    t =     8.53s Find the "Log a transaction" Button
+    t =     8.66s Find the Target Application 'com.gavany.budgettracker'
+    t =     8.73s Find the "plus" Button
+    t =     8.88s Waiting 10.0s for "plus" Button to exist
+    t =     9.92s     Checking `Expect predicate `existsNoRetry == 1` for object "plus" Button`
+    t =     9.92s         Checking existence of `"plus" Button`
+    t =    10.03s Tap "plus" Button
+    t =    10.03s     Wait for com.gavany.budgettracker to idle
+    t =    10.03s     Find the "plus" Button
+    t =    10.14s     Check for interrupting elements affecting "plus" Button
+    t =    10.25s     Synthesize event
+    t =    10.58s     Wait for com.gavany.budgettracker to idle
+    t =    11.48s Waiting 10.0s for TextField (First Match) to exist
+    t =    12.50s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =    12.51s         Checking existence of `TextField (First Match)`
+    t =    13.24s Tap TextField (First Match)
+    t =    13.25s     Wait for com.gavany.budgettracker to idle
+    t =    13.71s     Find the TextField (First Match)
+    t =    14.39s     Check for interrupting elements affecting "0" TextField
+    t =    14.70s     Synthesize event
+    t =    15.04s     Wait for com.gavany.budgettracker to idle
+    t =    15.19s Type '12.34' into "0" TextField
+    t =    15.19s     Wait for com.gavany.budgettracker to idle
+    t =    15.59s     Find the "0" TextField
+    t =    16.08s     Check for interrupting elements affecting "0" TextField
+    t =    16.23s     Synthesize event
+    t =    16.53s     Wait for com.gavany.budgettracker to idle
+    t =    16.81s Waiting 4.0s for "Pets" Button to exist
+    t =    17.82s     Checking `Expect predicate `existsNoRetry == 1` for object "Pets" Button`
+    t =    17.83s         Checking existence of `"Pets" Button`
+    t =    18.26s Checking existence of `"Pets" Button`
+    t =    18.75s Find the "Pets" Button
+    t =    19.23s Find the Target Application 'com.gavany.budgettracker'
+    t =    19.35s Find the "Pets" Button
+    t =    19.93s Waiting 10.0s for "Pets" Button to exist
+    t =    21.04s     Checking `Expect predicate `existsNoRetry == 1` for object "Pets" Button`
+    t =    21.05s         Checking existence of `"Pets" Button`
+    t =    22.16s Tap "Pets" Button
+    t =    22.16s     Wait for com.gavany.budgettracker to idle
+    t =    22.17s     Find the "Pets" Button
+    t =    23.27s     Check for interrupting elements affecting "Pets" Button
+    t =    23.49s     Synthesize event
+    t =    23.94s     Wait for com.gavany.budgettracker to idle
+    t =    25.12s Tap "Save" Button
+    t =    25.12s     Wait for com.gavany.budgettracker to idle
+    t =    25.41s     Find the "Save" Button
+    t =    25.66s     Check for interrupting elements affecting "Save" Button
+    t =    26.04s     Synthesize event
+    t =    26.39s     Wait for com.gavany.budgettracker to idle
+    t =    27.60s Tap "Activity" Button
+    t =    27.60s     Wait for com.gavany.budgettracker to idle
+    t =    27.65s     Find the "Activity" Button
+    t =    27.84s     Check for interrupting elements affecting "list.bullet" Button
+    t =    27.92s     Synthesize event
+    t =    28.25s     Wait for com.gavany.budgettracker to idle
+    t =    30.30s Waiting 10.0s for StaticText (First Match) to exist
+    t =    31.34s     Checking `Expect predicate `existsNoRetry == 1` for object StaticText (First Match)`
+    t =    31.34s         Checking existence of `StaticText (First Match)`
+    t =    31.56s Waiting 10.0s for Button (First Match) to exist
+    t =    32.60s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    32.60s         Checking existence of `Button (First Match)`
+    t =    32.79s Waiting 4.0s for "Log a transaction" Button to exist
+    t =    33.81s     Checking `Expect predicate `existsNoRetry == 1` for object "Log a transaction" Button`
+    t =    33.81s         Checking existence of `"Log a transaction" Button`
+    t =    34.04s Checking existence of `"Log a transaction" Button`
+    t =    34.20s Find the "Log a transaction" Button
+    t =    34.37s Find the Target Application 'com.gavany.budgettracker'
+    t =    34.51s Find the "plus" Button
+    t =    34.68s Waiting 10.0s for "plus" Button to exist
+    t =    35.73s     Checking `Expect predicate `existsNoRetry == 1` for object "plus" Button`
+    t =    35.73s         Checking existence of `"plus" Button`
+    t =    36.03s Tap "plus" Button
+    t =    36.03s     Wait for com.gavany.budgettracker to idle
+    t =    36.04s     Find the "plus" Button
+    t =    36.28s     Check for interrupting elements affecting "plus" Button
+    t =    36.46s     Synthesize event
+    t =    36.77s     Wait for com.gavany.budgettracker to idle
+    t =    37.44s Waiting 10.0s for TextField (First Match) to exist
+    t =    38.53s     Checking `Expect predicate `existsNoRetry == 1` for object TextField (First Match)`
+    t =    38.54s         Checking existence of `TextField (First Match)`
+    t =    39.78s Tap TextField (First Match)
+    t =    39.78s     Wait for com.gavany.budgettracker to idle
+    t =    39.79s     Find the TextField (First Match)
+    t =    40.78s     Check for interrupting elements affecting "0" TextField
+    t =    41.01s     Synthesize event
+    t =    41.34s     Wait for com.gavany.budgettracker to idle
+    t =    41.37s Type '9.10' into "0" TextField
+    t =    41.37s     Wait for com.gavany.budgettracker to idle
+    t =    41.76s     Find the "0" TextField
+    t =    43.42s     Check for interrupting elements affecting "0" TextField
+    t =    43.69s     Synthesize event
+    t =    43.98s     Wait for com.gavany.budgettracker to idle
+    t =    44.28s Waiting 4.0s for "Household" Button to exist
+    t =    45.33s     Checking `Expect predicate `existsNoRetry == 1` for object "Household" Button`
+    t =    45.33s         Checking existence of `"Household" Button`
+    t =    47.76s Checking existence of `"Household" Button`
+    t =    50.01s Find the "Household" Button
+    t =    52.43s Find the Target Application 'com.gavany.budgettracker'
+    t =    52.64s Find the "Household" Button
+    t =    54.75s Waiting 10.0s for "Household" Button to exist
+    t =    55.78s     Checking `Expect predicate `existsNoRetry == 1` for object "Household" Button`
+    t =    55.78s         Checking existence of `"Household" Button`
+    t =    57.34s Tap "Household" Button
+    t =    57.34s     Wait for com.gavany.budgettracker to idle
+    t =    57.35s     Find the "Household" Button
+    t =    58.82s     Check for interrupting elements affecting "Household" Button
+    t =    59.04s     Synthesize event
+    t =    59.38s     Wait for com.gavany.budgettracker to idle
+    t =    59.67s Waiting 4.0s for "This is a refund" Switch to exist
+    t =    60.72s     Checking `Expect predicate `existsNoRetry == 1` for object "This is a refund" Switch`
+    t =    60.72s         Checking existence of `"This is a refund" Switch`
+    t =    61.58s Checking existence of `"This is a refund" Switch`
+    t =    62.23s Find the "This is a refund" Switch
+    t =    62.77s Find the Target Application 'com.gavany.budgettracker'
+    t =    62.95s Find the "This is a refund" Switch
+    t =    63.47s Find the "This is a refund" Switch
+    t =    64.24s Find the Target Application 'com.gavany.budgettracker'
+    t =    64.42s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    64.42s     Wait for com.gavany.budgettracker to idle
+    t =    64.43s     Find the Target Application 'com.gavany.budgettracker'
+    t =    64.59s     Check for interrupting elements affecting "Budget" Application
+    t =    64.82s     Synthesize event
+    t =    65.34s     Wait for com.gavany.budgettracker to idle
+    t =    66.09s Checking existence of `"This is a refund" Switch`
+    t =    66.80s Find the "This is a refund" Switch
+    t =    67.55s Find the Target Application 'com.gavany.budgettracker'
+    t =    67.72s Find the "This is a refund" Switch
+    t =    68.34s Waiting 10.0s for "This is a refund" Switch to exist
+    t =    69.35s     Checking `Expect predicate `existsNoRetry == 1` for object "This is a refund" Switch`
+    t =    69.35s         Checking existence of `"This is a refund" Switch`
+    t =    69.76s Tap "This is a refund" Switch[0.93, 0.50]
+    t =    69.76s     Wait for com.gavany.budgettracker to idle
+    t =    69.77s     Find the "This is a refund" Switch
+    t =    70.29s     Check for interrupting elements affecting "This is a refund" Switch
+    t =    70.51s     Synthesize event
+    t =    70.51s         Find the "This is a refund" Switch
+    t =    71.14s         Find the "This is a refund" Switch
+    t =    71.72s         Find the "This is a refund" Switch
+    t =    72.68s     Wait for com.gavany.budgettracker to idle
+    t =    74.30s Tap "Save" Button
+    t =    74.30s     Wait for com.gavany.budgettracker to idle
+    t =    74.31s     Find the "Save" Button
+    t =    74.58s     Check for interrupting elements affecting "Save" Button
+    t =    74.82s     Synthesize event
+    t =    75.15s     Wait for com.gavany.budgettracker to idle
+    t =    76.31s Waiting 10.0s for Button (First Match) to exist
+    t =    77.32s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    77.32s         Checking existence of `Button (First Match)`
+    t =    77.67s Waiting 4.0s for Button (First Match) to exist
+    t =    78.70s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    78.71s         Checking existence of `Button (First Match)`
+    t =    78.78s Checking existence of `Button (First Match)`
+    t =    78.90s Find the Button (First Match)
+    t =    78.98s Find the Target Application 'com.gavany.budgettracker'
+    t =    79.09s Find the "Household, Checking · refund, +$9.10" Button
+    t =    79.17s Waiting 10.0s for "Household, Checking · refund, +$9.10" Button to exist
+    t =    80.20s     Checking `Expect predicate `existsNoRetry == 1` for object "Household, Checking · refund, +$9.10" Button`
+    t =    80.21s         Checking existence of `"Household, Checking · refund, +$9.10" Button`
+    t =    80.27s Tap "Household, Checking · refund, +$9.10" Button
+    t =    80.27s     Wait for com.gavany.budgettracker to idle
+    t =    80.27s     Find the "Household, Checking · refund, +$9.10" Button
+    t =    80.35s     Check for interrupting elements affecting "Household, Checking · refund, +$9.10" Button
+    t =    80.46s     Synthesize event
+    t =    80.77s     Wait for com.gavany.budgettracker to idle
+    t =    81.16s Waiting 4.0s for "Delete this entry" Button to exist
+    t =    82.20s     Checking `Expect predicate `existsNoRetry == 1` for object "Delete this entry" Button`
+    t =    82.20s         Checking existence of `"Delete this entry" Button`
+    t =    82.57s Checking existence of `"Delete this entry" Button`
+    t =    82.87s Find the "Delete this entry" Button
+    t =    83.27s Find the Target Application 'com.gavany.budgettracker'
+    t =    83.50s Find the "Delete this entry" Button
+    t =    83.74s Find the "Delete this entry" Button
+    t =    84.05s Find the Target Application 'com.gavany.budgettracker'
+    t =    84.23s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    84.23s     Wait for com.gavany.budgettracker to idle
+    t =    84.23s     Find the Target Application 'com.gavany.budgettracker'
+    t =    84.42s     Check for interrupting elements affecting "Budget" Application
+    t =    84.65s     Synthesize event
+    t =    85.17s     Wait for com.gavany.budgettracker to idle
+    t =    85.95s Checking existence of `"Delete this entry" Button`
+    t =    86.22s Find the "Delete this entry" Button
+    t =    86.52s Find the Target Application 'com.gavany.budgettracker'
+    t =    86.69s Find the "Delete this entry" Button
+    t =    86.93s Waiting 10.0s for "Delete this entry" Button to exist
+    t =    87.99s     Checking `Expect predicate `existsNoRetry == 1` for object "Delete this entry" Button`
+    t =    87.99s         Checking existence of `"Delete this entry" Button`
+    t =    88.24s Tap "Delete this entry" Button
+    t =    88.24s     Wait for com.gavany.budgettracker to idle
+    t =    88.24s     Find the "Delete this entry" Button
+    t =    88.51s     Check for interrupting elements affecting "Delete this entry" Button
+    t =    88.73s     Synthesize event
+    t =    89.04s     Wait for com.gavany.budgettracker to idle
+    t =    89.94s Waiting 10.0s for Button (First Match) to exist
+    t =    91.00s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    91.00s         Checking existence of `Button (First Match)`
+    t =    91.22s Tap Button (First Match)
+    t =    91.22s     Wait for com.gavany.budgettracker to idle
+    t =    91.22s     Find the Button (First Match)
+    t =    91.42s     Check for interrupting elements affecting "Delete it" Button
+    t =    91.65s     Synthesize event
+    t =    91.97s     Wait for com.gavany.budgettracker to idle
+    t =    92.53s Waiting 10.0s for Button (First Match) to not exist
+    t =    93.57s     Checking `Expect predicate `existsNoRetry == 0` for object Button (First Match)`
+    t =    93.57s         Checking existence of `Button (First Match)`
+    t =    94.77s Tear Down
+Test Case '-[BudgetTrackerUITests.MoneyUITests testLoggingAPurchaseAndARefund]' passed (95.173 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testPayingEarlyAndUndoingIt]' started.
+    t =     0.00s Start Test at 2026-12-23 03:06:34.359
+    t =     0.05s Set Up
+    t =     0.05s Open com.gavany.budgettracker
+    t =     0.05s     Launch com.gavany.budgettracker
+    t =     0.05s         Terminate com.gavany.budgettracker:16130
+    t =     2.78s         Setting up automation session
+    t =     5.23s         Wait for com.gavany.budgettracker to idle
+    t =     7.99s Waiting 4.0s for Button (First Match) to exist
+    t =     9.04s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     9.04s         Checking existence of `Button (First Match)`
+    t =     9.71s Checking existence of `Button (First Match)`
+    t =     9.89s Find the Button (First Match)
+    t =    10.12s Find the Target Application 'com.gavany.budgettracker'
+    t =    10.23s Find the "circle" Button
+    t =    10.39s Find the "circle" Button
+    t =    10.58s Find the Target Application 'com.gavany.budgettracker'
+    t =    10.68s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    10.68s     Wait for com.gavany.budgettracker to idle
+    t =    10.69s     Find the Target Application 'com.gavany.budgettracker'
+    t =    10.79s     Check for interrupting elements affecting "Budget" Application
+    t =    10.91s     Synthesize event
+    t =    11.42s     Wait for com.gavany.budgettracker to idle
+    t =    13.40s Checking existence of `"circle" Button`
+    t =    13.72s Find the "circle" Button
+    t =    14.05s Find the Target Application 'com.gavany.budgettracker'
+    t =    14.28s Find the "circle" Button
+    t =    14.64s Find the "circle" Button
+    t =    14.83s Find the Target Application 'com.gavany.budgettracker'
+    t =    14.94s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    14.95s     Wait for com.gavany.budgettracker to idle
+    t =    14.95s     Find the Target Application 'com.gavany.budgettracker'
+    t =    15.10s     Check for interrupting elements affecting "Budget" Application
+    t =    15.24s     Synthesize event
+    t =    15.77s     Wait for com.gavany.budgettracker to idle
+    t =    16.63s Checking existence of `"circle" Button`
+    t =    16.87s Find the "circle" Button
+    t =    17.07s Find the Target Application 'com.gavany.budgettracker'
+    t =    17.17s Find the "circle" Button
+    t =    17.41s Waiting 10.0s for "circle" Button to exist
+    t =    18.43s     Checking `Expect predicate `existsNoRetry == 1` for object "circle" Button`
+    t =    18.44s         Checking existence of `"circle" Button`
+    t =    18.90s Tap "circle" Button
+    t =    18.90s     Wait for com.gavany.budgettracker to idle
+    t =    18.91s     Find the "circle" Button
+    t =    19.11s     Check for interrupting elements affecting "circle" Button
+    t =    19.21s     Synthesize event
+    t =    19.53s     Wait for com.gavany.budgettracker to idle
+    t =    19.58s Waiting 10.0s for Button (First Match) to exist
+    t =    20.60s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    20.60s         Checking existence of `Button (First Match)`
+    t =    21.07s Waiting 4.0s for Button (First Match) to exist
+    t =    22.09s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    22.09s         Checking existence of `Button (First Match)`
+    t =    22.27s Checking existence of `Button (First Match)`
+    t =    22.44s Find the Button (First Match)
+    t =    22.64s Find the Target Application 'com.gavany.budgettracker'
+    t =    22.77s Find the "Car Insurance, paid today · due Tuesday, $140" Button
+    t =    23.07s Waiting 10.0s for "Car Insurance, paid today · due Tuesday, $140" Button to exist
+    t =    24.10s     Checking `Expect predicate `existsNoRetry == 1` for object "Car Insurance, paid today · due Tuesday, $140" Button`
+    t =    24.11s         Checking existence of `"Car Insurance, paid today · due Tuesday, $140" Button`
+    t =    24.32s Tap "Car Insurance, paid today · due Tuesday, $140" Button
+    t =    24.32s     Wait for com.gavany.budgettracker to idle
+    t =    24.33s     Find the "Car Insurance, paid today · due Tuesday, $140" Button
+    t =    24.54s     Check for interrupting elements affecting "Car Insurance, paid today · due Tuesday, $140" Button
+    t =    24.63s     Synthesize event
+    t =    24.96s     Wait for com.gavany.budgettracker to idle
+    t =    26.06s Waiting 10.0s for Button (First Match) to exist
+    t =    27.14s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    27.14s         Checking existence of `Button (First Match)`
+    t =    27.71s Waiting 10.0s for Button (First Match) to exist
+    t =    28.76s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    28.76s         Checking existence of `Button (First Match)`
+    t =    29.18s Tap Button (First Match)
+    t =    29.18s     Wait for com.gavany.budgettracker to idle
+    t =    29.19s     Find the Button (First Match)
+    t =    29.39s     Check for interrupting elements affecting "Undo, and let it count on its day" Button
+    t =    29.56s     Synthesize event
+    t =    29.90s     Wait for com.gavany.budgettracker to idle
+    t =    30.41s Waiting 10.0s for Button (First Match) to exist
+    t =    31.47s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    31.47s         Checking existence of `Button (First Match)`
+    t =    31.73s Tear Down
+Test Case '-[BudgetTrackerUITests.MoneyUITests testPayingEarlyAndUndoingIt]' passed (32.031 seconds).
+Test Case '-[BudgetTrackerUITests.MoneyUITests testRowsOpenWhatIsBehindThem]' started.
+    t =     0.00s Start Test at 2026-12-23 03:07:06.392
+    t =     0.05s Set Up
+    t =     0.05s Open com.gavany.budgettracker
+    t =     0.05s     Launch com.gavany.budgettracker
+    t =     0.05s         Terminate com.gavany.budgettracker:19547
+    t =     2.27s         Setting up automation session
+    t =     3.78s         Wait for com.gavany.budgettracker to idle
+    t =     6.09s Waiting 4.0s for Button (First Match) to exist
+    t =     7.15s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =     7.15s         Checking existence of `Button (First Match)`
+    t =     7.88s Checking existence of `Button (First Match)`
+    t =     8.95s Find the Button (First Match)
+    t =     9.78s Find the Target Application 'com.gavany.budgettracker'
+    t =     9.89s Find the "Car Insurance, due Tuesday, $140" Button
+    t =    10.40s Waiting 10.0s for "Car Insurance, due Tuesday, $140" Button to exist
+    t =    11.44s     Checking `Expect predicate `existsNoRetry == 1` for object "Car Insurance, due Tuesday, $140" Button`
+    t =    11.44s         Checking existence of `"Car Insurance, due Tuesday, $140" Button`
+    t =    11.68s Tap "Car Insurance, due Tuesday, $140" Button
+    t =    11.68s     Wait for com.gavany.budgettracker to idle
+    t =    11.69s     Find the "Car Insurance, due Tuesday, $140" Button
+    t =    11.96s     Check for interrupting elements affecting "Car Insurance, due Tuesday, $140" Button
+    t =    12.06s     Synthesize event
+    t =    12.42s     Wait for com.gavany.budgettracker to idle
+    t =    12.77s Waiting 10.0s for Button (First Match) to exist
+    t =    13.80s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    13.81s         Checking existence of `Button (First Match)`
+    t =    14.77s Waiting 10.0s for Button (First Match) to exist
+    t =    15.77s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    15.77s         Checking existence of `Button (First Match)`
+    t =    16.18s Tap Button (First Match)
+    t =    16.18s     Wait for com.gavany.budgettracker to idle
+    t =    16.19s     Find the Button (First Match)
+    t =    16.52s     Check for interrupting elements affecting "Paid early, today" Button
+    t =    16.66s     Synthesize event
+    t =    17.00s     Wait for com.gavany.budgettracker to idle
+    t =    17.47s Waiting 10.0s for Button (First Match) to not exist
+    t =    18.51s     Checking `Expect predicate `existsNoRetry == 0` for object Button (First Match)`
+    t =    18.52s         Checking existence of `Button (First Match)`
+    t =    19.04s Waiting 4.0s for Button (First Match) to exist
+    t =    20.06s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    20.06s         Checking existence of `Button (First Match)`
+    t =    20.39s Checking existence of `Button (First Match)`
+    t =    20.68s Find the Button (First Match)
+    t =    20.95s Find the Target Application 'com.gavany.budgettracker'
+    t =    21.03s Find the "Groceries, $271, $229 left" Button
+    t =    21.32s Find the "Groceries, $271, $229 left" Button
+    t =    21.52s Find the Target Application 'com.gavany.budgettracker'
+    t =    21.58s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    21.58s     Wait for com.gavany.budgettracker to idle
+    t =    21.58s     Find the Target Application 'com.gavany.budgettracker'
+    t =    21.64s     Check for interrupting elements affecting "Budget" Application
+    t =    21.72s     Synthesize event
+    t =    22.23s     Wait for com.gavany.budgettracker to idle
+    t =    24.19s Checking existence of `"Groceries, $271, $229 left" Button`
+    t =    24.55s Find the "Groceries, $271, $229 left" Button
+    t =    24.78s Find the Target Application 'com.gavany.budgettracker'
+    t =    24.86s Find the "Groceries, $271, $229 left" Button
+    t =    25.14s Waiting 10.0s for "Groceries, $271, $229 left" Button to exist
+    t =    26.19s     Checking `Expect predicate `existsNoRetry == 1` for object "Groceries, $271, $229 left" Button`
+    t =    26.19s         Checking existence of `"Groceries, $271, $229 left" Button`
+    t =    26.47s Tap "Groceries, $271, $229 left" Button
+    t =    26.47s     Wait for com.gavany.budgettracker to idle
+    t =    26.47s     Find the "Groceries, $271, $229 left" Button
+    t =    26.74s     Check for interrupting elements affecting "Groceries, $271, $229 left" Button
+    t =    26.82s     Synthesize event
+    t =    27.14s     Wait for com.gavany.budgettracker to idle
+    t =    27.46s Waiting 10.0s for "Groceries" NavigationBar to exist
+    t =    28.48s     Checking `Expect predicate `existsNoRetry == 1` for object "Groceries" NavigationBar`
+    t =    28.48s         Checking existence of `"Groceries" NavigationBar`
+    t =    29.03s Tap "Done" Button
+    t =    29.03s     Wait for com.gavany.budgettracker to idle
+    t =    29.04s     Find the "Done" Button
+    t =    29.23s     Check for interrupting elements affecting "Done" Button
+    t =    29.32s     Synthesize event
+    t =    29.65s     Wait for com.gavany.budgettracker to idle
+    t =    30.42s Tap "Plan" Button
+    t =    30.42s     Wait for com.gavany.budgettracker to idle
+    t =    30.43s     Find the "Plan" Button
+    t =    30.62s     Check for interrupting elements affecting "chart.bar" Button
+    t =    30.81s     Synthesize event
+    t =    31.18s     Wait for com.gavany.budgettracker to idle
+    t =    34.95s Waiting 4.0s for Button (First Match) to exist
+    t =    35.99s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    35.99s         Checking existence of `Button (First Match)`
+    t =    36.18s Checking existence of `Button (First Match)`
+    t =    36.43s Find the Button (First Match)
+    t =    36.61s Find the Target Application 'com.gavany.budgettracker'
+    t =    36.79s Find the "Rent / Mortgage, paid, $1,500" Button
+    t =    37.06s Find the "Rent / Mortgage, paid, $1,500" Button
+    t =    37.31s Find the Target Application 'com.gavany.budgettracker'
+    t =    37.44s Swipe up Target Application 'com.gavany.budgettracker'
+    t =    37.44s     Wait for com.gavany.budgettracker to idle
+    t =    37.45s     Find the Target Application 'com.gavany.budgettracker'
+    t =    37.61s     Check for interrupting elements affecting "Budget" Application
+    t =    37.73s     Synthesize event
+    t =    38.25s     Wait for com.gavany.budgettracker to idle
+    t =    40.65s Checking existence of `"Rent / Mortgage, paid, $1,500" Button`
+    t =    41.02s Find the "Rent / Mortgage, paid, $1,500" Button
+    t =    41.21s Find the Target Application 'com.gavany.budgettracker'
+    t =    41.38s Find the "Rent / Mortgage, paid, $1,500" Button
+    t =    41.73s Waiting 10.0s for "Rent / Mortgage, paid, $1,500" Button to exist
+    t =    42.75s     Checking `Expect predicate `existsNoRetry == 1` for object "Rent / Mortgage, paid, $1,500" Button`
+    t =    42.75s         Checking existence of `"Rent / Mortgage, paid, $1,500" Button`
+    t =    43.13s Tap "Rent / Mortgage, paid, $1,500" Button
+    t =    43.13s     Wait for com.gavany.budgettracker to idle
+    t =    43.13s     Find the "Rent / Mortgage, paid, $1,500" Button
+    t =    43.28s     Check for interrupting elements affecting "Rent / Mortgage, paid, $1,500" Button
+    t =    43.41s     Synthesize event
+    t =    43.73s     Wait for com.gavany.budgettracker to idle
+    t =    43.88s Waiting 10.0s for "Rent / Mortgage" NavigationBar to exist
+    t =    44.91s     Checking `Expect predicate `existsNoRetry == 1` for object "Rent / Mortgage" NavigationBar`
+    t =    44.91s         Checking existence of `"Rent / Mortgage" NavigationBar`
+    t =    45.64s Tap "Done" Button
+    t =    45.64s     Wait for com.gavany.budgettracker to idle
+    t =    45.64s     Find the "Done" Button
+    t =    45.87s     Check for interrupting elements affecting "Done" Button
+    t =    46.06s     Synthesize event
+    t =    46.37s     Wait for com.gavany.budgettracker to idle
+    t =    47.14s Tap "Home" Button
+    t =    47.14s     Wait for com.gavany.budgettracker to idle
+    t =    47.15s     Find the "Home" Button
+    t =    47.46s     Check for interrupting elements affecting "house" Button
+    t =    47.66s     Synthesize event
+    t =    48.01s     Wait for com.gavany.budgettracker to idle
+    t =    49.35s Waiting 4.0s for Button (First Match) to exist
+    t =    50.39s     Checking `Expect predicate `existsNoRetry == 1` for object Button (First Match)`
+    t =    50.39s         Checking existence of `Button (First Match)`
+    t =    50.98s Checking existence of `Button (First Match)`
+    t =    51.21s Find the Button (First Match)
+    t =    51.42s Find the Target Application 'com.gavany.budgettracker'
+    t =    51.55s Find the "All bills" Button
+    t =    51.70s Find the "All bills" Button
+    t =    51.84s Find the Target Application 'com.gavany.budgettracker'
+    t =    51.95s Swipe down Target Application 'com.gavany.budgettracker'
+    t =    51.95s     Wait for com.gavany.budgettracker to idle
+    t =    51.96s     Find the Target Application 'com.gavany.budgettracker'
+    t =    52.07s     Check for interrupting elements affecting "Budget" Application
+    t =    52.21s     Synthesize event
+    t =    52.81s     Wait for com.gavany.budgettracker to idle
+    t =    54.34s Checking existence of `"All bills" Button`
+    t =    54.51s Find the "All bills" Button
+    t =    54.71s Find the Target Application 'com.gavany.budgettracker'
+    t =    54.91s Find the "All bills" Button
+    t =    55.21s Waiting 10.0s for "All bills" Button to exist
+    t =    56.28s     Checking `Expect predicate `existsNoRetry == 1` for object "All bills" Button`
+    t =    56.28s         Checking existence of `"All bills" Button`
+    t =    56.41s Tap "All bills" Button
+    t =    56.41s     Wait for com.gavany.budgettracker to idle
+    t =    56.42s     Find the "All bills" Button
+    t =    56.53s     Check for interrupting elements affecting "All bills" Button
+    t =    56.67s     Synthesize event
+    t =    57.02s     Wait for com.gavany.budgettracker to idle
+    t =    59.12s Waiting 10.0s for "Bills" NavigationBar to exist
+    t =    60.17s     Checking `Expect predicate `existsNoRetry == 1` for object "Bills" NavigationBar`
+    t =    60.17s         Checking existence of `"Bills" NavigationBar`
+    t =    60.44s Tear Down
+Test Case '-[BudgetTrackerUITests.MoneyUITests testRowsOpenWhatIsBehindThem]' passed (60.801 seconds).
