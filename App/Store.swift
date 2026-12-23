@@ -55,8 +55,9 @@ final class Store: ObservableObject {
     private var copied = false
     private var saveFailed = false
 
-    init() {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+    /// The app keeps its budget in Application Support; the tests bring a folder of their own.
+    init(folder: URL? = nil) {
+        let dir = folder ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         file = SavedFile(url: dir.appendingPathComponent("budget.json"))
@@ -67,7 +68,7 @@ final class Store: ObservableObject {
         entries = []
         #if DEBUG
         // Screenshots in CI: BT_DEMO points at a sample file, so no real data is ever needed; "new" is a new phone.
-        if let demo = ProcessInfo.processInfo.environment["BT_DEMO"] {
+        if folder == nil, let demo = ProcessInfo.processInfo.environment["BT_DEMO"] {
             if let loaded = Store.loadDemo(path: demo) {
                 config = loaded.config
                 entries = loaded.entries
