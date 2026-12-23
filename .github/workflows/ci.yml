@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      repeat:
+        description: "Run ONLY this UI test, many times (for example SetupUITests/testANewPhoneStartsAtSetup)"
+        required: false
+        default: ""
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -15,6 +20,7 @@ permissions:
 jobs:
   # Quick check that the app compiles, so mistakes show up in a few minutes instead of after the simulator run.
   compile:
+    if: ${{ !inputs.repeat }}
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -53,6 +59,7 @@ jobs:
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-errors
 
   build-and-test:
+    if: ${{ !inputs.repeat }}
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -171,6 +178,7 @@ jobs:
   # Taps through the bills, setup, logging and import screens, and keeps a picture of each dialog and sheet.
   # Two halves on two machines, so the answer comes sooner.
   ui-tests:
+    if: ${{ !inputs.repeat }}
     runs-on: macos-26
     timeout-minutes: 40
     strategy:
@@ -215,8 +223,9 @@ jobs:
         if: always()
         run: |
           mkdir -p out/ui
-          cp /tmp/bt-ui/*.png out/ui/ 2>/dev/null || true
+          cp /tmp/bt-ui/* out/ui/ 2>/dev/null || true
           sips -Z 1200 out/ui/*.png >/dev/null 2>&1 || true
+          grep -E "^ *t = |Test Case|error:" ui.log > "out/ui-steps-${{ matrix.part }}.txt" || true
           grep -E "Test Case|Executed|error:|\*\* TEST" ui.log > "out/ui-summary-${{ matrix.part }}.txt" || true
 
       - uses: actions/upload-artifact@v4
@@ -226,8 +235,77 @@ jobs:
           path: out
           retention-days: 3
 
+  # For a UI test that passes one time and fails the next: runs it eight times on a quiet machine and eight times
+  # on a busy one, and keeps a recording of the screen and every step. Nothing else runs, so a green tick here says
+  # nothing about the rest of the app.
+  repeat:
+    if: ${{ inputs.repeat }}
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90
+        with:
+          xcode-version: latest-stable
+
+      - name: Generate the Xcode project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodegen generate
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 scripts/pick_simulator.py)
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false || true
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project BudgetTracker.xcodeproj -scheme BudgetTracker \
+            -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|BUILD"
+
+      - name: Run it again and again
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+          TEST: ${{ inputs.repeat }}
+        run: |
+          set -m
+          mkdir -p out/ui
+          round() {
+            xcrun simctl io "$UDID" recordVideo --codec=h264 --force "out/ui/$1.mp4" &
+            local film=$!
+            xcodebuild test-without-building -project BudgetTracker.xcodeproj -scheme BudgetTracker \
+              -destination "id=$UDID" -derivedDataPath build "-only-testing:BudgetTrackerUITests/$TEST" \
+              -test-iterations 8 -test-repetition-relaunch-enabled YES CODE_SIGNING_ALLOWED=NO > "$1.log" 2>&1 || true
+            kill -INT $film; wait $film || true
+            cp "$1.log" "out/ui-repeat-$1.txt"
+            echo "$1: $(grep -cE "Test Case.*passed" "$1.log") passed, $(grep -cE "Test Case.*failed" "$1.log") failed"
+          }
+          round quiet
+          busy=""
+          for _ in 1 2 3 4 5 6; do yes > /dev/null & busy="$busy $!"; done
+          round busy
+          kill $busy || true
+          cp /tmp/bt-ui/* out/ui/ 2>/dev/null || true
+          ls -la out/ui
+          ! grep -qE "Test Case.*failed" quiet.log busy.log
+          grep -qE "Test Case.*passed" quiet.log && grep -qE "Test Case.*passed" busy.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-repeat
+          path: out
+          retention-days: 3
+
   publish-ui:
-    needs: ui-tests
+    needs: [ui-tests, repeat]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -243,5 +321,5 @@ jobs:
           mkdir -p out && cd out
           git init -q -b ci-ui
           git add -A
-          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q --allow-empty -m "UI tests for $GITHUB_SHA"
+          git -c user.name="ci" -c user.email="ci@users.noreply.github.com" commit -q --allow-empty -m "${{ inputs.repeat && 'Repeats of one test' || 'UI tests' }} for $GITHUB_SHA"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-ui

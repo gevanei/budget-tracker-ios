@@ -16,7 +16,11 @@ class AppUITestCase: XCTestCase {
     }
 
     override func tearDown() {
-        if (testRun?.failureCount ?? 0) > 0 { shot("failed-" + name.filter { $0.isLetter }) }
+        guard (testRun?.failureCount ?? 0) > 0 else { return }
+        let file = "failed-" + name.filter { $0.isLetter }
+        shot(file)
+        // What was on the screen and which box was being typed in, for when the picture does not say why.
+        try? app?.debugDescription.write(to: Self.shots.appendingPathComponent("\(file).txt"), atomically: true, encoding: .utf8)
     }
 
     // MARK: Helpers

@@ -13,7 +13,11 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
     (`shots/*.png` and `test-summary.txt`). Look at the screenshots after any visual change.
   - `ui-tests`: taps through the app (`UITests/`, two halves at the same time) and force-pushes a picture of
     each dialog and sheet to the **`ci-ui`** branch (`ui/*.png` and `ui-summary-*.txt`). A failed test leaves a
-    `failed-<test>.png` there, which usually says why.
+    `failed-<test>.png` there, which usually says why, next to `failed-<test>.txt` (what was on the screen) and
+    `ui-steps-<part>.txt` (every step with its time).
+  - For a UI test that passes one time and fails the next, start the workflow with `repeat` set to it (for example
+    `SetupUITests/testANewPhoneStartsAtSetup`). That runs only that test, eight times on a quiet machine and eight
+    times on a busy one, with a recording of the screen. A green tick there says nothing about the rest of the app.
 - Never commit an `.xcodeproj`. Project settings live in `project.yml` (XcodeGen) and `Config/App.xcconfig`.
   New Swift files under `App/`, `Tests/` or `UITests/` are picked up automatically.
 - Never commit `.p12`, `.p8`, `.mobileprovision` or anything from a `signing/` folder.
