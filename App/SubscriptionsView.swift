@@ -189,6 +189,11 @@ struct SubscriptionEditor: View {
                         Button("Delete this subscription", role: .destructive) {
                             if hasCharged { confirmDelete = true } else { delete() }
                         }
+                        .confirmationDialog("Delete it from every month?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                            Button("Delete it and its past charges", role: .destructive) { delete() }
+                        } message: {
+                            Text("Its charges in earlier months are taken out too, which changes those months.")
+                        }
                     } footer: {
                         Text("Cancelling keeps what it already charged in earlier months. Deleting takes those charges out as well.")
                     }
@@ -205,19 +210,15 @@ struct SubscriptionEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save") { save() } }
             }
-            .confirmationDialog("Did the price change, or was \(Fmt.money(original.amount(on: today), cents: true)) never right?",
-                                isPresented: $askPrice, titleVisibility: .visible) {
+            .alert("Did the price change, or was \(Fmt.money(original.amount(on: today), cents: true)) never right?",
+                   isPresented: $askPrice) {
                 if let next = nextRenewal {
                     Button("It is \(Fmt.money(price, cents: true)) from \(Fmt.monthDay(next))") { commit(newPriceFrom: next) }
                 }
                 Button("It was always \(Fmt.money(price, cents: true))") { commit(newPriceFrom: nil) }
+                Button("Cancel", role: .cancel) {}
             } message: {
                 Text("A new price from the next charge leaves earlier months at the old price.")
-            }
-            .confirmationDialog("Delete it from every month?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete it and its past charges", role: .destructive) { delete() }
-            } message: {
-                Text("Its charges in earlier months are taken out too, which changes those months.")
             }
         }
     }

@@ -45,8 +45,9 @@ tracker and uses the same arithmetic, but keeps its own data on the phone. Nothi
   that is there but cannot be opened or read is **never** treated as an empty budget and never written over.
 - Screens: `HomeView`, `ActivityView`, `PlanView`, `ToolsView` (hub for `BillsView`, `SubscriptionsView`,
   `PayoffView`, `YearView`, `ImportView`, `RulesView`, `BalanceCheckView`), `SetupView`, `AddEntryView`.
-  `LineSheet` (one line of the plan) and `DueActions` (`.dueActions($chosen)`, what can be done with one date
-  of a bill) are shared by several of them.
+  `LineSheet` (one line of the plan) and `DueButton` (a row for one date of a bill, and what can be done
+  with it) are shared by several of them. Attach a `confirmationDialog` to the row or button that opens it: iOS 26
+  draws an arrow to whatever it is attached to. Where there is no such button, use an `alert`.
 - `Theme.swift` (palette, `Icons`, `Fmt`) and `Components.swift` (`Card`, `HeroCard`, `IconRow`, `Screen`…).
 
 ## Conventions that matter here

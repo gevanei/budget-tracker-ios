@@ -47,7 +47,7 @@ final class MoneyUITests: AppUITestCase {
         launch()
         tap(app.buttons["Log a transaction"], "the plus button")
         type("12.34")
-        tap(button("Pets"), "Pets")
+        tap(app.buttons["Pets"].firstMatch, "Pets")
         shot("add-purchase")
         app.navigationBars.buttons["Save"].tap()
         app.tabBars.buttons["Activity"].tap()
@@ -56,7 +56,7 @@ final class MoneyUITests: AppUITestCase {
 
         tap(app.buttons["Log a transaction"], "the plus button")
         type("9.10")
-        tap(button("Household"), "Household")
+        tap(app.buttons["Household"].firstMatch, "Household")
         flip("This is a refund")
         shot("add-refund")
         app.navigationBars.buttons["Save"].tap()

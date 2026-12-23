@@ -4,7 +4,6 @@ struct HomeView: View {
     @EnvironmentObject var store: Store
     var onSetup: () -> Void = {}
     var onTool: (String) -> Void = { _ in }
-    @State private var chosen: Due?
     @State private var open: LineName?
     @ScaledMetric(relativeTo: .footnote) private var tileWidth = 146.0
 
@@ -25,7 +24,6 @@ struct HomeView: View {
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 32)
         }
-        .dueActions($chosen)
         .sheet(item: $open) { LineSheet(name: $0.id) }
     }
 
@@ -147,14 +145,13 @@ struct HomeView: View {
     private func comingUp(_ s: Snapshot) -> some View {
         Card(title: "Coming up", trailing: s.upcoming.isEmpty ? nil : "All bills", action: { onTool("bills") }) {
             Rows(data: Array(s.upcoming.prefix(4)), empty: "Nothing to pay is set up yet") { d in
-                Button { chosen = d } label: {
+                DueButton(due: d) {
                     IconRow(symbol: Icons.symbol(for: d.name, group: d.group), group: d.group, title: d.name,
                             subtitle: (d.isLate(today: s.today) ? "was due " : "due ") + Fmt.when(d.day, today: s.today),
                             subtitleColor: d.day - s.today <= 1 ? Theme.accent : Theme.sub) {
                         RowAmount(value: d.amount, cents: d.amount != d.amount.rounded())
                     }
                 }
-                .buttonStyle(.plain)
             }
         }
     }

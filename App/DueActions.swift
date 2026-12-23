@@ -1,19 +1,21 @@
 import SwiftUI
 
-/// What can be done with one date of a bill, a payday or a subscription. The same choices open wherever that date
-/// is shown: the Bills list, Coming up on Home, and what counted itself on Activity.
-private struct DueActions: ViewModifier {
+/// A row for one date of a bill, a payday or a subscription. Tapping it opens what can be done with that date,
+/// and the choices are the same wherever it is shown: the Bills list, Coming up on Home, what counted itself on
+/// Activity, and the sheet of a line. The question belongs to the row, so on iOS 26 it points at that row.
+struct DueButton<Label: View>: View {
     @EnvironmentObject var store: Store
-    @Binding var chosen: Due?
+    let due: Due
+    @ViewBuilder var label: () -> Label
+    @State private var asking = false
     @State private var changing: Entry?
 
-    func body(content: Content) -> some View {
+    var body: some View {
         let today = store.snapshot.today
-        content
-            .confirmationDialog(chosen.map { "\($0.name), \(Fmt.when($0.day, today: today))" } ?? "",
-                                isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }),
-                                titleVisibility: .visible, presenting: chosen) { d in
-                options(d, today: today)
+        Button { asking = true } label: { label() }
+            .buttonStyle(.plain)
+            .confirmationDialog("\(due.name), \(Fmt.when(due.day, today: today))", isPresented: $asking, titleVisibility: .visible) {
+                options(due, today: today)
             }
             .sheet(item: $changing) { e in
                 // A date that has an entry already opens that entry; otherwise a new one, filled in.
@@ -74,8 +76,4 @@ extension Due {
     }
 
     func isLate(today: Int) -> Bool { !paid && day < today }
-}
-
-extension View {
-    func dueActions(_ chosen: Binding<Due?>) -> some View { modifier(DueActions(chosen: chosen)) }
 }

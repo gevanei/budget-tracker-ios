@@ -63,6 +63,12 @@ struct AddEntryView: View {
                         Button(role: .destructive) { confirmDelete = true } label: {
                             Text("Delete this entry").frame(maxWidth: .infinity, minHeight: 44)
                         }
+                        .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                            Button("Delete it", role: .destructive) {
+                                if let e = editing { store.delete(e) }
+                                dismiss()
+                            }
+                        }
                     }
                 }
                 .padding(.horizontal, Theme.margin)
@@ -91,12 +97,6 @@ struct AddEntryView: View {
             }
             .onChange(of: date) { _, _ in guess() }
             .onChange(of: amountText) { _, _ in guess() }
-            .confirmationDialog("Delete this entry?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Delete it", role: .destructive) {
-                    if let e = editing { store.delete(e) }
-                    dismiss()
-                }
-            }
             .onAppear(perform: load)
             .sensoryFeedback(.success, trigger: savedCount)
         }

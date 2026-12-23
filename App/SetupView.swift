@@ -99,6 +99,11 @@ struct SetupView: View {
                         Button("Put back what was here before") { store.putBack() }
                     }
                     Button("Clear everything and start over", role: .destructive) { confirmReset = true }
+                    .confirmationDialog("Clear all setup and every logged entry?", isPresented: $confirmReset, titleVisibility: .visible) {
+                        Button("Clear everything", role: .destructive) { store.clearEverything() }
+                    } message: {
+                        Text("Save a backup file first if you may want it again.")
+                    }
                 } footer: {
                     Text(store.notice ?? "Everything stays on this iPhone. Nothing is sent anywhere. A backup file holds your setup and every entry, for a new phone or to undo a mistake.")
                 }
@@ -115,26 +120,22 @@ struct SetupView: View {
             .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
                 if case .success(let url) = result { store.importSetup(from: url) }
             }
-            .confirmationDialog("Clear all setup and every logged entry?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Clear everything", role: .destructive) { store.clearEverything() }
-            } message: {
-                Text("Save a backup file first if you may want it again.")
-            }
-            .confirmationDialog(doomed.map { "Delete \($0.name)?" } ?? "",
-                                isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }),
-                                titleVisibility: .visible, presenting: doomed) { d in
+            .alert(doomed.map { "Delete \($0.name)?" } ?? "",
+                   isPresented: Binding(get: { doomed != nil }, set: { if !$0 { doomed = nil } }), presenting: doomed) { d in
                 if d.canStop {
                     Button("Stop it from now on and keep the past") { store.stop(d.group, id: d.id) }
                 }
                 Button("Delete it from every month", role: .destructive) { store.remove(d.group, id: d.id) }
+                Button("Cancel", role: .cancel) {}
             } message: { d in
                 Text(d.message)
             }
-            .confirmationDialog("Replace everything on this iPhone with this backup?",
-                                isPresented: Binding(get: { store.pendingBackup != nil },
-                                                     set: { if !$0 && store.pendingBackup != nil { store.pendingBackup = nil } }),
-                                titleVisibility: .visible, presenting: store.pendingBackup) { saved in
+            .alert("Replace everything on this iPhone with this backup?",
+                   isPresented: Binding(get: { store.pendingBackup != nil },
+                                        set: { if !$0 && store.pendingBackup != nil { store.pendingBackup = nil } }),
+                   presenting: store.pendingBackup) { saved in
                 Button("Replace everything", role: .destructive) { store.restore(saved) }
+                Button("Cancel", role: .cancel) {}
             } message: { saved in
                 Text("The backup holds \(saved.entries.count) \(saved.entries.count == 1 ? "entry" : "entries"). What is on the phone now is replaced by it.")
             }
@@ -456,6 +457,19 @@ struct ItemEditor: View {
                 Toggle("Counts itself", isOn: Binding(get: { askAuto ?? item.auto }, set: { on in
                     if mode == .locked { askAuto = on } else { item.auto = on }
                 }))
+                .confirmationDialog(askAuto == true ? "Count itself from now on?" : "Stop counting itself?",
+                                    isPresented: Binding(get: { askAuto != nil }, set: { if !$0 { askAuto = nil } }), titleVisibility: .visible) {
+                    if askAuto == true {
+                        Button("From now on") { item = item.counting(itself: true, after: Day.today()) }
+                        Button("In every earlier month too") { setAutoAlways(true) }
+                    } else {
+                        Button("From now on I log it myself") { item = item.counting(itself: false, after: Day.today()) }
+                        Button("Take it out of earlier months too") { setAutoAlways(false) }
+                    }
+                } message: {
+                    Text(askAuto == true ? "Earlier months hold what you logged yourself. Counting them as well would add it a second time."
+                         : "What it counted so far can stay, or be taken out.")
+                }
             } footer: {
                 Text(footnote)
             }
@@ -554,19 +568,6 @@ struct ItemEditor: View {
         }
         .sheet(isPresented: $changing) { AmountChangeSheet(item: $item) }
         .sheet(isPresented: $moving) { ScheduleSheet(item: $item) }
-        .confirmationDialog(askAuto == true ? "Count itself from now on?" : "Stop counting itself?",
-                            isPresented: Binding(get: { askAuto != nil }, set: { if !$0 { askAuto = nil } }), titleVisibility: .visible) {
-            if askAuto == true {
-                Button("From now on") { item = item.counting(itself: true, after: Day.today()) }
-                Button("In every earlier month too") { setAutoAlways(true) }
-            } else {
-                Button("From now on I log it myself") { item = item.counting(itself: false, after: Day.today()) }
-                Button("It never should have: take it out of earlier months") { setAutoAlways(false) }
-            }
-        } message: {
-            Text(askAuto == true ? "Earlier months hold what you logged yourself. Counting them as well would add it a second time."
-                 : "What it counted so far can stay, or be taken out.")
-        }
         .doneKey()
     }
 
@@ -795,7 +796,6 @@ struct AmountChangeSheet: View {
 /// The accounts an entry can be on, and which of them are part of the balance check.
 struct AccountsView: View {
     @EnvironmentObject var store: Store
-    @State private var chosen: String?
     @State private var renaming: String?
     @State private var adding = false
     @State private var text = ""
@@ -805,7 +805,7 @@ struct AccountsView: View {
             Section {
                 ForEach(store.config.accounts, id: \.self) { name in
                     HStack {
-                        Button { chosen = name } label: {
+                        Menu { choices(name) } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(name).font(.body.weight(.medium)).foregroundStyle(Theme.ink)
                                 if name == store.config.accounts.first {
@@ -815,7 +815,6 @@ struct AccountsView: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
                         Toggle(name, isOn: Binding(get: { !store.config.accountsOffMain.contains(name) },
                                                    set: { store.setAccount(name, inMain: $0) }))
                             .labelsHidden()
@@ -827,8 +826,15 @@ struct AccountsView: View {
                 } label: {
                     Label("Add another", systemImage: "plus.circle.fill").foregroundStyle(Theme.accent)
                 }
+            } header: {
+                HStack {
+                    Text("Account")
+                    Spacer()
+                    Text("In the balance check")
+                }
+                .font(.footnote.weight(.semibold)).foregroundStyle(Theme.sub).textCase(nil)
             } footer: {
-                Text("Switched on means money on it comes out of your main bank account, and the balance check counts it. Leave a credit card off. Tap a name to rename it.")
+                Text("Switched on means money on it comes out of your main bank account, and the balance check counts it. Leave a credit card off. Tap a name to rename or delete it; entries already on a deleted account keep its name.")
             }
             .setupRows()
         }
@@ -839,23 +845,6 @@ struct AccountsView: View {
         .tint(Theme.accent)
         .navigationTitle("Accounts")
         .navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog(chosen ?? "", isPresented: Binding(get: { chosen != nil }, set: { if !$0 { chosen = nil } }),
-                            titleVisibility: .visible, presenting: chosen) { name in
-            Button("Rename it") {
-                text = name
-                renaming = name
-            }
-            if name != store.config.accounts.first {
-                Button("Start new entries here") {
-                    store.config.accounts = [name] + store.config.accounts.filter { $0 != name }
-                }
-            }
-            if store.config.accounts.count > 1 {
-                Button("Delete it", role: .destructive) { store.config.accounts.removeAll { $0 == name } }
-            }
-        } message: { _ in
-            Text("Entries already on it keep its name.")
-        }
         .alert("Rename \(renaming ?? "")", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),
                presenting: renaming) { name in
             TextField("Name", text: $text)
@@ -871,6 +860,22 @@ struct AccountsView: View {
                 if !name.isEmpty && !store.config.accounts.contains(name) { store.config.accounts.append(name) }
             }
             Button("Cancel", role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder
+    private func choices(_ name: String) -> some View {
+        Button("Rename it") {
+            text = name
+            renaming = name
+        }
+        if name != store.config.accounts.first {
+            Button("Start new entries here") {
+                store.config.accounts = [name] + store.config.accounts.filter { $0 != name }
+            }
+        }
+        if store.config.accounts.count > 1 {
+            Button("Delete it", role: .destructive) { store.config.accounts.removeAll { $0 == name } }
         }
     }
 }

@@ -3,7 +3,6 @@ import SwiftUI
 struct BillsView: View {
     @EnvironmentObject var store: Store
     @State private var selected: Int? = nil
-    @State private var chosen: Due?
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
@@ -33,7 +32,6 @@ struct BillsView: View {
         }
         .navigationTitle("Bills")
         .navigationBarTitleDisplayMode(.inline)
-        .dueActions($chosen)
     }
 
     // MARK: Calendar
@@ -108,13 +106,12 @@ struct BillsView: View {
         // With very large text the button goes under the row, so the name keeps its width.
         let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 0)) : AnyLayout(HStackLayout(spacing: 8))
         return layout {
-            Button { chosen = d } label: {
+            DueButton(due: d) {
                 IconRow(symbol: Icons.symbol(for: d.name, group: d.group), group: d.group, title: d.name,
                         subtitle: d.words(today: today), subtitleColor: d.isLate(today: today) ? Theme.accent : Theme.sub) {
                     RowAmount(value: shown, cents: shown != shown.rounded())
                 }
             }
-            .buttonStyle(.plain)
             mark(d, today: today)
         }
     }

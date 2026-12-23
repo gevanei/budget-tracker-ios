@@ -7,7 +7,6 @@ struct LineSheet: View {
     @Environment(\.dismiss) private var dismiss
     let name: String
     @State private var sheet: Kind?
-    @State private var chosen: Due?
 
     private enum Kind: Identifiable {
         case add
@@ -41,14 +40,13 @@ struct LineSheet: View {
                     if !dates.isEmpty {
                         Card(title: "This month's dates") {
                             Rows(data: dates, empty: "") { d in
-                                Button { chosen = d } label: {
+                                DueButton(due: d) {
                                     IconRow(symbol: Icons.symbol(for: d.name, group: d.group), group: d.group, title: d.name,
                                             subtitle: d.words(today: s.today),
                                             subtitleColor: d.isLate(today: s.today) ? Theme.accent : Theme.sub) {
                                         RowAmount(value: d.amount, cents: d.amount != d.amount.rounded())
                                     }
                                 }
-                                .buttonStyle(.plain)
                             }
                         }
                     }
@@ -67,7 +65,6 @@ struct LineSheet: View {
             .navigationTitle(name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-            .dueActions($chosen)
             .sheet(item: $sheet) { kind in
                 switch kind {
                 case .add: AddEntryView(startCategory: name)

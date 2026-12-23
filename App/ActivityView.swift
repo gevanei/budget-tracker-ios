@@ -4,7 +4,6 @@ import Charts
 struct ActivityView: View {
     @EnvironmentObject var store: Store
     var onEdit: (Entry) -> Void
-    @State private var chosen: Due?
 
     private struct DayGroup: Identifiable {
         let day: Int
@@ -38,14 +37,13 @@ struct ActivityView: View {
                 Card(title: "Counted automatically", trailing: "from Setup") {
                     Rows(data: s.counted, empty: "Nothing has counted itself yet this month") { d in
                         // Tapping one says it was a different amount, or that it did not happen.
-                        Button { chosen = d } label: { countedRow(d, s) }.buttonStyle(.plain)
+                        DueButton(due: d) { countedRow(d, s) }
                     }
                 }
             }
             .padding(.horizontal, Theme.margin)
             .padding(.bottom, 32)
         }
-        .dueActions($chosen)
     }
 
     // MARK: Six months at a glance
