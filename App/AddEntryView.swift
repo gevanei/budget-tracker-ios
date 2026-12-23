@@ -126,7 +126,7 @@ struct AddEntryView: View {
                 ForEach(groupOrder) { g in
                     Button { group = g } label: {
                         Text(g.label).font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 16).frame(height: 36)
+                            .padding(.horizontal, 16).padding(.vertical, 4).frame(minHeight: 36)
                             .background {
                                 if group == g { Theme.coin(g) } else { Theme.card }
                             }
@@ -173,7 +173,8 @@ struct AddEntryView: View {
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: 54)
+        .padding(.vertical, 4)
+        .frame(minHeight: 54)
         .background(picked ? Theme.color(group).opacity(0.16) : Color.clear)
         .cardSurface(16)
         .overlay(shape.stroke(picked ? Theme.deep(group) : Color.clear, lineWidth: 2))
@@ -187,22 +188,31 @@ struct AddEntryView: View {
         let slots = settleSlots
         if !slots.isEmpty && !refund {
             Card {
-                HStack {
-                    Text("Counts as").foregroundStyle(Theme.ink)
-                    Spacer(minLength: 8)
-                    Picker("Counts as", selection: Binding(get: { settles }, set: { settles = $0; settleChosen = true })) {
-                        ForEach(slots, id: \.self) { s in
-                            Text(s.sub == nil ? "the \(Fmt.monthDay(s.day)) one" : "\(s.title), \(Fmt.monthDay(s.day))").tag(Optional(OneDate(s)))
-                        }
-                        Text(extraWords).tag(Optional<OneDate>.none)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text("Counts as").foregroundStyle(Theme.ink)
+                        Spacer(minLength: 8)
+                        settlePicker(slots).fixedSize()
                     }
-                    .labelsHidden()
-                    .fixedSize()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Counts as").foregroundStyle(Theme.ink)
+                        settlePicker(slots)
+                    }
                 }
                 Text(settleNote(slots)).font(.footnote).foregroundStyle(settles == nil && countsItself(slots) ? Theme.accent : Theme.sub)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
+    }
+
+    private func settlePicker(_ slots: [Slot]) -> some View {
+        Picker("Counts as", selection: Binding(get: { settles }, set: { settles = $0; settleChosen = true })) {
+            ForEach(slots, id: \.self) { s in
+                Text(s.sub == nil ? "the \(Fmt.monthDay(s.day)) one" : "\(s.title), \(Fmt.monthDay(s.day))").tag(Optional(OneDate(s)))
+            }
+            Text(extraWords).tag(Optional<OneDate>.none)
+        }
+        .labelsHidden()
     }
 
     private var extraWords: String {
